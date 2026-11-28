@@ -1,0 +1,78 @@
+
+import {
+  LayoutGrid,
+  ChartCandlestick,
+  Trophy,
+  ChartNoAxesCombined,
+  Bitcoin,
+  Medal,
+  Wallet,
+  CirclePlay,
+} from "lucide-react";
+
+export const categories = [
+  {
+    id: "all",
+    name: "All",
+    icon: LayoutGrid,
+    color: "#00865D",
+    background: "#E0F8EE",
+    href: "#home",
+  },
+  {
+    id: "markets",
+    name: "Markets",
+    icon: ChartCandlestick,
+    color: "#00865D",
+    background: "#E0F8EE",
+    href: "#markets",
+  },
+  {
+    id: "contests",
+    name: "Contests",
+    icon: Trophy,
+    color: "#D97706",
+    background: "#FFF3DF",
+    href: "#contests",
+  },
+  {
+    id: "stocks",
+    name: "Stocks",
+    icon: ChartNoAxesCombined,
+    color: "#2563EB",
+    background: "#E8F0FF",
+    href: "#stocks",
+  },
+  {
+    id: "crypto",
+    name: "Crypto",
+    icon: Bitcoin,
+    color: "#EA8800",
+    background: "#FFF2DD",
+    href: "#crypto",
+  },
+  {
+    id: "rankings",
+    name: "Rankings",
+    icon: Medal,
+    color: "#7C3AED",
+    background: "#F1E9FF",
+    href: "#leaderboard",
+  },
+  {
+    id: "wallet",
+    name: "Wallet",
+    icon: Wallet,
+    color: "#0891B2",
+    background: "#E1F6FC",
+    href: "#wallet",
+  },
+  {
+    id: "how-to-play",
+    name: "How to Play",
+    icon: CirclePlay,
+    color: "#E11D48",
+    background: "#FFE8EE",
+    href: "#how-to-play",
+  },
+];
