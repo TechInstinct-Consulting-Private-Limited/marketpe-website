@@ -32,7 +32,9 @@ import {
   sendDemoOtp,
 } from "@/lib/auth-demo";
 
-import type { AuthScreen } from "@/config/auth";
+import type {
+  AuthScreen,
+} from "@/config/auth";
 
 export default function AuthFlow() {
   const reduceMotion = useReducedMotion();
@@ -40,26 +42,38 @@ export default function AuthFlow() {
   const [screen, setScreen] =
     useState<AuthScreen>("mobile");
 
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] =
+    useState("");
 
-  const [isExistingUser, setIsExistingUser] =
-    useState(false);
+  const [
+    isExistingUser,
+    setIsExistingUser,
+  ] = useState(false);
 
   const handleMobileContinue = async () => {
-    const result = await checkMobileNumber(mobile);
+    const result =
+      await checkMobileNumber(mobile);
 
     if (!result.success) {
-      throw new Error("Unable to check mobile number.");
+      throw new Error(
+        "Unable to check mobile number."
+      );
     }
 
-    setIsExistingUser(result.recognizedDevice);
+    setIsExistingUser(
+      result.recognizedDevice
+    );
 
-    if (result.nextScreen === "mpin-unlock") {
+    if (
+      result.nextScreen === "mpin-unlock"
+    ) {
       setScreen("mpin-unlock");
+
       return;
     }
 
-    const otpResult = await sendDemoOtp(mobile);
+    const otpResult =
+      await sendDemoOtp(mobile);
 
     if (!otpResult.success) {
       throw new Error(otpResult.message);
@@ -70,17 +84,23 @@ export default function AuthFlow() {
 
   const handleChangeMobile = () => {
     setIsExistingUser(false);
+
     setScreen("mobile");
   };
 
   const handleRestart = () => {
     setMobile("");
+
     setIsExistingUser(false);
+
     setScreen("mobile");
   };
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence
+      mode="wait"
+      initial={false}
+    >
       <motion.div
         key={screen}
         initial={{
@@ -103,7 +123,9 @@ export default function AuthFlow() {
           <MobileNumberScreen
             mobile={mobile}
             onMobileChange={setMobile}
-            onContinue={handleMobileContinue}
+            onContinue={
+              handleMobileContinue
+            }
           />
         )}
 
@@ -111,7 +133,9 @@ export default function AuthFlow() {
           <OtpVerificationScreen
             mobile={mobile}
             onBack={handleChangeMobile}
-            onSuccess={() => setScreen("mpin-setup")}
+            onSuccess={() =>
+              setScreen("mpin-setup")
+            }
           />
         )}
 
@@ -119,28 +143,38 @@ export default function AuthFlow() {
           <MpinUnlockScreen
             mobile={mobile}
             onBack={handleChangeMobile}
-            onSuccess={() => setScreen("success")}
+            onSuccess={() =>
+              setScreen("success")
+            }
           />
         )}
 
         {screen === "mpin-setup" && (
           <MpinSetupScreen
-            onSuccess={() => setScreen("kyc")}
+            onSuccess={() =>
+              setScreen("kyc")
+            }
           />
         )}
 
         {screen === "kyc" && (
           <DigiLockerScreen
-            onSuccess={() => setScreen("success")}
+            onSuccess={() =>
+              setScreen("success")
+            }
           />
         )}
 
         {screen === "success" && (
           <AuthSuccessScreen
-            isExistingUser={isExistingUser}
+            mobile={mobile}
+            isExistingUser={
+              isExistingUser
+            }
             onRestart={handleRestart}
           />
         )}
+
       </motion.div>
     </AnimatePresence>
   );

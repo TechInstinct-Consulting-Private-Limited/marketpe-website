@@ -1,7 +1,7 @@
 
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 
 import {
   CheckCircle2,
@@ -14,19 +14,44 @@ import {
   useReducedMotion,
 } from "motion/react";
 
+import { useAuth } from "@/hooks/useAuth";
+
 interface AuthSuccessScreenProps {
+  mobile: string;
   isExistingUser: boolean;
   onRestart: () => void;
 }
 
 export default function AuthSuccessScreen({
+  mobile,
   isExistingUser,
   onRestart,
 }: AuthSuccessScreenProps) {
   const reduceMotion = useReducedMotion();
 
+  const { login } = useAuth();
+
+  const [error, setError] =
+    useState("");
+
+  const handleContinue = () => {
+    setError("");
+
+    try {
+      login(mobile, isExistingUser);
+
+      // GuestGuard automatically redirects
+      // after the demo session is created.
+    } catch {
+      setError(
+        "Unable to start demo session."
+      );
+    }
+  };
+
   return (
     <div className="py-5 text-center">
+
       <motion.div
         initial={{
           opacity: 0,
@@ -61,24 +86,38 @@ export default function AuthSuccessScreen({
       </p>
 
       <div className="mt-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-left">
+
         <Info
           size={18}
           className="mt-0.5 shrink-0 text-amber-600"
         />
 
         <p className="text-xs leading-6 text-amber-800">
-          No real account, authenticated session,
-          KYC approval or access token has been created.
+          A temporary demo session will be
+          created. No real account, KYC approval
+          or access token is generated.
         </p>
+
       </div>
 
-      <Link
-        href="/"
+      <button
+        type="button"
+        onClick={handleContinue}
         className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-xl bg-[#00BF83] px-5 text-sm font-bold text-[#062B36] hover:bg-[#00D695]"
       >
-        Explore MarketPe
+        Continue to My Account
+
         <ArrowRight size={19} />
-      </Link>
+      </button>
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-3 text-xs text-red-600"
+        >
+          {error}
+        </p>
+      )}
 
       <button
         type="button"
@@ -87,6 +126,7 @@ export default function AuthSuccessScreen({
       >
         Restart Demo
       </button>
+
     </div>
   );
 }

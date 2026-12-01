@@ -20,6 +20,9 @@ import Footer from
 import SupportWidget from
   "@/components/common/SupportWidget";
 
+import AppProviders from
+  "@/providers/AppProviders";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -36,8 +39,10 @@ export const metadata: Metadata = {
       "MarketPe - Market Prediction Platform",
     template: "%s | MarketPe",
   },
+
   description:
     "Explore market movements, make predictions and compete on the leaderboard.",
+
   applicationName: "MarketPe",
 };
 
@@ -48,35 +53,25 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
       >
+        <AppProviders>
 
-        {/* Website Preloader */}
+          <Preloader />
 
-        <Preloader />
+          <Navbar />
 
-        {/* Global Navbar */}
+          <div className="flex-1">
+            {children}
+          </div>
 
-        <Navbar />
+          <Footer />
 
-        {/* Page Content */}
+          <SupportWidget />
 
-        <div className="flex-1">
-          {children}
-        </div>
-
-        {/* Global Footer */}
-
-        <Footer />
-
-        {/* Global Customer Support */}
-
-        <SupportWidget />
-
+        </AppProviders>
       </body>
-
     </html>
   );
 }
