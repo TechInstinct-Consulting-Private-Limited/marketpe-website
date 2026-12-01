@@ -25,6 +25,9 @@ import NotificationDropdown from
 import ProfileDropdown from
   "@/components/layout/ProfileDropdown";
 
+  import ParticipationModeSwitch from
+  "@/components/layout/ParticipationModeSwitch";
+
 type ActiveDropdown =
   | "notifications"
   | "profile"
@@ -173,6 +176,11 @@ export default function NavbarUserActions({
       ref={containerRef}
       className="flex shrink-0 items-center gap-1.5 sm:gap-3"
     >
+
+
+      <div className="hidden 2xl:block">
+         <ParticipationModeSwitch variant="desktop" />
+      </div>
 
       <NavbarWallet />
 

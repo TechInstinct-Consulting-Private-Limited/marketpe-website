@@ -1,35 +1,70 @@
+"use client";
 
 import Link from "next/link";
-import { Wallet, ChevronRight } from "lucide-react";
+
+import {
+  Wallet,
+  ChevronRight,
+} from "lucide-react";
+
 import { routes } from "@/config/routes";
 
+import {
+  useParticipationMode,
+} from "@/hooks/useParticipationMode";
+
 export default function NavbarWallet() {
+  const {
+    config,
+    isPracticeMode,
+  } = useParticipationMode();
+
+  const walletLabel = isPracticeMode
+    ? "Practice Wallet"
+    : "Real Wallet";
+
+  const theme = isPracticeMode
+    ? {
+        container:
+          "border-blue-100 bg-blue-50 hover:border-blue-300 hover:bg-blue-100",
+        text: "text-blue-700",
+      }
+    : {
+        container:
+          "border-emerald-100 bg-emerald-50 hover:border-emerald-300 hover:bg-emerald-100",
+        text: "text-emerald-700",
+      };
+
   return (
     <Link
       href={routes.wallet}
-      aria-label="Open demo wallet, balance zero rupees"
-      className="group flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#D5F0E5] bg-[#EAF9F2] px-2 transition-colors hover:border-[#00BF83] hover:bg-[#E0F8EE] sm:h-11 sm:gap-3 sm:px-3"
+      aria-label={`Open ${walletLabel}, balance unavailable`}
+      className={`group flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border px-2 transition-colors sm:h-11 sm:gap-3 sm:px-3 ${theme.container}`}
     >
       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white sm:h-7 sm:w-7">
         <Wallet
           size={18}
-          className="text-[#00865D]"
+          className={theme.text}
         />
       </div>
 
       <div className="hidden flex-col min-[480px]:flex">
-        <span className="text-[10px] font-medium leading-tight text-[#00865D]">
-          Demo Balance
+        <span
+          className={`text-[10px] font-medium leading-tight ${theme.text}`}
+        >
+          {walletLabel}
         </span>
 
-        <span className="text-sm font-bold leading-tight text-[#00865D]">
-          ₹0.00
+        <span
+          className={`whitespace-nowrap text-xs font-bold leading-tight ${theme.text}`}
+        >
+          -- {config.displayCurrency}
         </span>
       </div>
 
       <ChevronRight
         size={15}
-        className="hidden text-[#00865D] xl:block"
+        className={`hidden xl:block ${theme.text}`}
       />
     </Link>
   );

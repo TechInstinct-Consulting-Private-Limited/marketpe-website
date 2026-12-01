@@ -1,84 +1,193 @@
+import type {
+  UnifiedContest,
+} from "@/types/contest";
 
-export interface Contest {
-  id: string;
-  name: string;
-  category: "Indices" | "Crypto";
-  symbol: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  entryFee: number;
-  participants: number;
-  capacity: number;
-  durationSeconds: number;
-  background: string;
-  accent: string;
-  graphic: "market" | "bank" | "crypto" | "sensex";
+export type ContestCategory =
+  | "Indices"
+  | "Crypto";
+
+export interface Contest extends UnifiedContest {
+  category: ContestCategory;
 }
 
 export const contests: Contest[] = [
   {
     id: "nifty-prediction",
-    name: "NIFTY 50 Prediction",
+
+    title: "NIFTY 50 Prediction",
+
+    question:
+      "Predict the NIFTY 50 price at contest closing.",
+
     category: "Indices",
-    symbol: "NIFTY 50",
-    title: "MARKET DIRECTION",
-    subtitle: "UP OR DOWN?",
-    description: "Predict the market direction.",
-    entryFee: 0,
-    participants: 124,
-    capacity: 200,
-    durationSeconds: 9930,
-    background: "#062B36",
-    accent: "#00BF83",
-    graphic: "market",
+
+    type: "ONE_HOUR",
+
+    status: "OPEN",
+
+    mode: "practice",
+
+    market: {
+      instrument: "nifty",
+      name: "NIFTY 50",
+      symbol: "NIFTY 50",
+      currentPrice: 24850.65,
+      changePercent: 0.85,
+      chartData: [
+        24780,
+        24795,
+        24788,
+        24810,
+        24802,
+        24830,
+        24822,
+        24850.65,
+      ],
+    },
+
+    entryFee: 10,
+    prizePool: 500,
+
+    participants: 32,
+    capacity: 50,
+
+    opensAt: "",
+    startsAt: "",
+    endsAt: "",
   },
+
   {
     id: "bank-nifty-challenge",
-    name: "Bank Nifty Challenge",
+
+    title: "Bank Nifty Challenge",
+
+    question:
+      "Predict the BANK NIFTY closing price.",
+
     category: "Indices",
-    symbol: "BANK NIFTY",
-    title: "BANKING",
-    subtitle: "CHALLENGE",
-    description: "Test your banking market knowledge.",
-    entryFee: 0,
-    participants: 86,
-    capacity: 150,
-    durationSeconds: 15615,
-    background: "#102B59",
-    accent: "#60A5FA",
-    graphic: "bank",
+
+    type: "CLOSING",
+
+    status: "SOON",
+
+    mode: "practice",
+
+    market: {
+      instrument: "bank",
+      name: "BANK NIFTY",
+      symbol: "BANK NIFTY",
+      currentPrice: 52430.8,
+      changePercent: 1.24,
+      chartData: [
+        52100,
+        52180,
+        52140,
+        52260,
+        52310,
+        52290,
+        52380,
+        52430.8,
+      ],
+    },
+
+    entryFee: 5,
+    prizePool: 250,
+
+    participants: 18,
+    capacity: 50,
+
+    opensAt: "",
+    startsAt: "",
+    endsAt: "",
   },
+
   {
     id: "bitcoin-prediction",
-    name: "Bitcoin Prediction",
+
+    title: "Bitcoin Prediction",
+
+    question:
+      "Predict the Bitcoin price at contest closing.",
+
     category: "Crypto",
-    symbol: "BITCOIN",
-    title: "CRYPTO",
-    subtitle: "PREDICTION",
-    description: "Explore cryptocurrency predictions.",
-    entryFee: 0,
-    participants: 175,
-    capacity: 250,
-    durationSeconds: 22540,
-    background: "#362309",
-    accent: "#FFB84D",
-    graphic: "crypto",
+
+    type: "ONE_HOUR",
+
+    status: "LIVE",
+
+    mode: "practice",
+
+    market: {
+      instrument: "crypto",
+      name: "BITCOIN",
+      symbol: "BTC",
+      currentPrice: 95420.5,
+      changePercent: 2.18,
+      chartData: [
+        94200,
+        94500,
+        94380,
+        94800,
+        94600,
+        95100,
+        94950,
+        95420.5,
+      ],
+    },
+
+    entryFee: 20,
+    prizePool: 1000,
+
+    participants: 50,
+    capacity: 50,
+
+    opensAt: "",
+    startsAt: "",
+    endsAt: "",
   },
+
   {
     id: "sensex-challenge",
-    name: "Sensex Challenge",
+
+    title: "Sensex Challenge",
+
+    question:
+      "Predict the SENSEX price at the end of the contest.",
+
     category: "Indices",
-    symbol: "SENSEX",
-    title: "MARKET",
-    subtitle: "CHALLENGE",
-    description: "Put your market analysis to the test.",
+
+    type: "MIDDAY",
+
+    status: "OPEN",
+
+    mode: "practice",
+
+    market: {
+      instrument: "sensex",
+      name: "SENSEX",
+      symbol: "SENSEX",
+      currentPrice: 81450.25,
+      changePercent: -0.32,
+      chartData: [
+        81800,
+        81740,
+        81780,
+        81650,
+        81690,
+        81520,
+        81580,
+        81450.25,
+      ],
+    },
+
     entryFee: 0,
+    prizePool: 100,
+
     participants: 65,
     capacity: 100,
-    durationSeconds: 12620,
-    background: "#29204D",
-    accent: "#C4B5FD",
-    graphic: "sensex",
+
+    opensAt: "",
+    startsAt: "",
+    endsAt: "",
   },
 ];

@@ -19,6 +19,10 @@ import {
 } from "motion/react";
 
 import {
+  useParticipationMode,
+} from "@/hooks/useParticipationMode";
+
+import {
   mainNavigation,
   isNavigationActive,
 } from "@/config/navigation";
@@ -66,6 +70,12 @@ export default function MobileNavigation({
 }: MobileNavigationProps) {
   const reduceMotion = useReducedMotion();
 
+
+  const {
+  config,
+  isPracticeMode,
+} = useParticipationMode();
+
   const {
     user,
     isAuthenticated,
@@ -102,7 +112,13 @@ export default function MobileNavigation({
           className="absolute inset-x-0 top-full overflow-hidden border-t border-slate-100 bg-white shadow-xl xl:hidden"
         >
 
-          <div className="max-h-[calc(100dvh-72px)] overflow-y-auto p-4">
+            <div
+              className={`overflow-y-auto p-4 ${
+                !isLoading && isAuthenticated && user
+                  ? "max-h-[calc(100dvh-136px)]"
+                  : "max-h-[calc(100dvh-72px)]"
+              }`}
+            >
 
             {/* Authenticated User */}
 
@@ -128,9 +144,15 @@ export default function MobileNavigation({
                     {maskMobile(user.mobile)}
                   </p>
 
-                  <p className="mt-1 text-[11px] font-semibold text-[#00865D]">
-                    Demo Account
-                  </p>
+                    <p
+                      className={`mt-1 text-[11px] font-semibold ${
+                        isPracticeMode
+                          ? "text-blue-700"
+                          : "text-emerald-700"
+                      }`}
+                    >
+                      {config.label}
+                    </p>
 
                 </div>
 

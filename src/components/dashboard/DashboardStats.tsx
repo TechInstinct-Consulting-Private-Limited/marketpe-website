@@ -1,13 +1,21 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Wallet, Timer, Trophy, CircleX } from "lucide-react";
+
+import {
+  Wallet,
+  Timer,
+  Trophy,
+  CircleX,
+} from "lucide-react";
 
 import DashboardStatCard from "./DashboardStatCard";
 
 import { routes } from "@/config/routes";
-import { formatDashboardCurrency } from "@/lib/dashboard-demo";
+
+import { useParticipationMode } from "@/hooks/useParticipationMode";
+
+import { participationTheme } from "@/config/participation-theme";
 
 import type {
   DashboardStatsData,
@@ -25,50 +33,97 @@ export default function DashboardStats({
 }: DashboardStatsProps) {
   const router = useRouter();
 
+  const {
+    mode,
+    config,
+    isPracticeMode,
+  } = useParticipationMode();
+
+  const theme = participationTheme[mode];
+
+  function formatCount(count: number): string {
+    return isPracticeMode
+      ? String(count).padStart(2, "0")
+      : "--";
+  }
+
+  function handleContestClick(status: ContestStatus) {
+    if (isPracticeMode) {
+      onContestSelect(status);
+      return;
+    }
+
+    router.push(routes.myContests);
+  }
+
   return (
     <section
-      aria-label="Account statistics"
+      aria-label={`${config.label} account statistics`}
       className="grid min-w-0 grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4"
     >
 
+      {/* Wallet Balance */}
+
       <DashboardStatCard
-        title="Wallet Balance"
-        value={formatDashboardCurrency(stats.walletBalance)}
-        description="View wallet"
+        title={
+          isPracticeMode
+            ? "Practice Balance"
+            : "Real Balance"
+        }
+        value="--"
+        description={config.displayCurrency}
         icon={Wallet}
-        color="#00865D"
-        background="#E0F8EE"
+        color={theme.color}
+        background={theme.background}
         onClick={() => router.push(routes.wallet)}
       />
 
+      {/* Active Contests */}
+
       <DashboardStatCard
         title="Active Contests"
-        value={String(stats.activeContests).padStart(2, "0")}
-        description="Currently participating"
+        value={formatCount(stats.activeContests)}
+        description={
+          isPracticeMode
+            ? "Currently participating"
+            : "Unavailable"
+        }
         icon={Timer}
         color="#2563EB"
         background="#E8F0FF"
-        onClick={() => onContestSelect("Active")}
+        onClick={() => handleContestClick("Active")}
       />
+
+      {/* Won Contests */}
 
       <DashboardStatCard
         title="Won Contests"
-        value={String(stats.wonContests).padStart(2, "0")}
-        description="Total wins"
+        value={formatCount(stats.wonContests)}
+        description={
+          isPracticeMode
+            ? "Total wins"
+            : "Unavailable"
+        }
         icon={Trophy}
         color="#00865D"
         background="#E0F8EE"
-        onClick={() => onContestSelect("Won")}
+        onClick={() => handleContestClick("Won")}
       />
+
+      {/* Lost Contests */}
 
       <DashboardStatCard
         title="Lost Contests"
-        value={String(stats.lostContests).padStart(2, "0")}
-        description="Completed contests"
+        value={formatCount(stats.lostContests)}
+        description={
+          isPracticeMode
+            ? "Completed contests"
+            : "Unavailable"
+        }
         icon={CircleX}
         color="#DC2626"
         background="#FEECEC"
-        onClick={() => onContestSelect("Lost")}
+        onClick={() => handleContestClick("Lost")}
       />
 
     </section>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -16,17 +15,18 @@ import {
   Trophy,
   Wallet,
   LogOut,
-  ShieldCheck,
   ArrowUpRight,
+  GraduationCap,
+  LockKeyhole,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useParticipationMode } from "@/hooks/useParticipationMode";
 
 import { routes } from "@/config/routes";
+import { participationTheme } from "@/config/participation-theme";
 
-import {
-  maskMobile,
-} from "@/lib/auth-validation";
+import { maskMobile } from "@/lib/auth-validation";
 
 const navigation = [
   {
@@ -63,6 +63,18 @@ export default function ProtectedLayout({
 
   const { user, logout } = useAuth();
 
+  const {
+    mode,
+    config,
+    isPracticeMode,
+  } = useParticipationMode();
+
+  const theme = participationTheme[mode];
+
+  const ModeIcon = isPracticeMode
+    ? GraduationCap
+    : LockKeyhole;
+
   const handleLogout = () => {
     logout();
 
@@ -74,17 +86,22 @@ export default function ProtectedLayout({
 
       <div className="mx-auto grid w-full max-w-[1600px] items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
 
+        {/* Account Sidebar */}
+
         <aside className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+
+          {/* User Information */}
 
           <div className="flex items-center gap-3">
 
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E0F8EE]">
-
-              <UserRound
-                size={25}
-                className="text-[#00865D]"
-              />
-
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors"
+              style={{
+                backgroundColor: theme.background,
+                color: theme.color,
+              }}
+            >
+              <UserRound size={25} />
             </div>
 
             <div className="min-w-0">
@@ -103,18 +120,33 @@ export default function ProtectedLayout({
 
           </div>
 
-          <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2.5">
+          {/* Participation Mode Indicator */}
 
-            <ShieldCheck
-              size={17}
-              className="shrink-0 text-[#00865D]"
+          <div
+            className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-3 transition-colors ${theme.badgeClass}`}
+          >
+            <ModeIcon
+              size={20}
+              className="shrink-0"
             />
 
-            <span className="text-xs font-semibold text-[#00865D]">
-              Demo Account
-            </span>
+            <div className="min-w-0 flex-1">
+
+              <p className="text-xs font-bold">
+                {config.label}
+              </p>
+
+              <p className="mt-0.5 text-[10px] font-medium opacity-80">
+                {isPracticeMode
+                  ? "Virtual funds"
+                  : "Currently unavailable"}
+              </p>
+
+            </div>
 
           </div>
+
+          {/* Account Navigation */}
 
           <nav
             aria-label="Account navigation"
@@ -138,7 +170,7 @@ export default function ProtectedLayout({
                   }
                   className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-3 text-xs font-semibold transition-colors lg:gap-3 lg:text-sm ${
                     active
-                      ? "bg-[#E0F8EE] text-[#00865D]"
+                      ? theme.activeNavClass
                       : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -155,6 +187,8 @@ export default function ProtectedLayout({
               );
             })}
           </nav>
+
+          {/* Additional Actions */}
 
           <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 lg:flex-col">
 
@@ -180,6 +214,8 @@ export default function ProtectedLayout({
           </div>
 
         </aside>
+
+        {/* Protected Page Content */}
 
         <div className="min-w-0">
           {children}

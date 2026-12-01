@@ -25,6 +25,9 @@ import BrandLogo from
 import NavbarGuestActions from
   "@/components/layout/NavbarGuestActions";
 
+  import ParticipationModeSwitch from
+  "@/components/layout/ParticipationModeSwitch";
+
 import NavbarUserActions from
   "@/components/layout/NavbarUserActions";
 
@@ -315,6 +318,16 @@ export default function Navbar() {
         </div>
 
       </div>
+
+      {/* Responsive Participation Mode Switch */}
+
+        {!isLoading && isAuthenticated && user && (
+          <div className="border-t border-slate-100 bg-white px-3 py-2 sm:px-6 lg:px-8 2xl:hidden">
+            <div className="mx-auto max-w-[1440px]">
+              <ParticipationModeSwitch variant="mobile" />
+            </div>
+          </div>
+        )}
 
       {/* Mobile Navigation */}
 

@@ -1,9 +1,8 @@
+import type { UnifiedMyContest } from "@/types/contest";
 
 export type PerformancePeriod = "7D" | "30D" | "90D";
 
 export type ContestStatus = "Active" | "Won" | "Lost";
-
-export type PredictionDirection = "UP" | "DOWN";
 
 export type InstrumentType =
   | "nifty"
@@ -27,15 +26,7 @@ export interface PerformanceData {
   chartLabels: string[];
 }
 
-export interface DashboardContest {
-  id: string;
-  name: string;
-  symbol: string;
-  instrument: InstrumentType;
-  status: ContestStatus;
-  prediction: PredictionDirection;
-  entryFee: number;
-  winnings: number;
+export interface DashboardContest extends UnifiedMyContest {
   timeLabel: string;
 }
 

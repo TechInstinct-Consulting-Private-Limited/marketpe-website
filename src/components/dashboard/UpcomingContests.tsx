@@ -10,7 +10,7 @@ import {
 import { instrumentConfig } from "@/config/dashboard";
 import { routes } from "@/config/routes";
 
-import { formatDashboardCurrency } from "@/lib/dashboard-demo";
+import { formatParticipationCurrency } from "@/lib/participation-currency";
 
 import type {
   UpcomingContest,
@@ -106,9 +106,10 @@ export default function UpcomingContests({
                 <span className="text-xs font-semibold text-[#081C2C]">
                   {contest.entryFee === 0
                     ? "Free"
-                    : formatDashboardCurrency(
-                        contest.entryFee
-                      )}
+                    : formatParticipationCurrency(
+  contest.entryFee,
+  "practice"
+)}
                 </span>
 
               </div>
