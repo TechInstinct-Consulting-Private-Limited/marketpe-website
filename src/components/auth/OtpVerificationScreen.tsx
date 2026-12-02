@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import {
   ShieldCheck,
@@ -9,12 +9,9 @@ import {
   LoaderCircle,
   ArrowLeft,
   RefreshCw,
-  Info,
 } from "lucide-react";
 
 import OtpInput from "@/components/auth/OtpInput";
-
-import { authConfig } from "@/config/auth";
 
 import {
   maskMobile,
@@ -22,20 +19,24 @@ import {
 } from "@/lib/auth-validation";
 
 import {
-  verifyDemoOtp,
-  sendDemoOtp,
-} from "@/lib/auth-demo";
+  authApi,
+  type OtpChallenge,
+} from "@/lib/auth-api";
 
 interface OtpVerificationScreenProps {
   mobile: string;
+  challenge: OtpChallenge;
   onBack: () => void;
-  onSuccess: () => void;
+  onSuccess: (challengeId: string) => void;
+  onChallengeChange: (challenge: OtpChallenge) => void;
 }
 
 export default function OtpVerificationScreen({
   mobile,
+  challenge,
   onBack,
   onSuccess,
+  onChallengeChange,
 }: OtpVerificationScreenProps) {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
@@ -44,92 +45,127 @@ export default function OtpVerificationScreen({
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
 
-  const [remaining, setRemaining] = useState<number>(
-    authConfig.resendSeconds
+  const [remaining, setRemaining] = useState(
+    challenge.resendAfterSeconds
   );
 
-  const [timerVersion, setTimerVersion] = useState(0);
+  const [expired, setExpired] = useState(false);
+
+  const requestInProgress = useRef(false);
 
   const busy = loading || resending;
 
   useEffect(() => {
-    const deadline =
-      Date.now() + authConfig.resendSeconds * 1000;
+    const resendDeadline =
+      Date.now() + challenge.resendAfterSeconds * 1000;
 
-    const timer = window.setInterval(() => {
-      const seconds = Math.max(
-        0,
-        Math.ceil((deadline - Date.now()) / 1000)
+    const expiryDeadline =
+      new Date(challenge.expiresAt).getTime();
+
+    const updateTimer = () => {
+      setRemaining(
+        Math.max(
+          0,
+          Math.ceil((resendDeadline - Date.now()) / 1000)
+        )
       );
 
-      setRemaining(seconds);
+      setExpired(Date.now() >= expiryDeadline);
+    };
 
-      if (seconds === 0) {
-        window.clearInterval(timer);
-      }
-    }, 250);
+    const timer = window.setInterval(updateTimer, 250);
 
     return () => window.clearInterval(timer);
-  }, [timerVersion]);
+  }, [challenge]);
 
   const handleVerify = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
-    if (busy) return;
+    if (requestInProgress.current) return;
+
+    if (expired || Date.now() >= Date.parse(challenge.expiresAt)) {
+      setError("OTP has expired. Please request a new OTP.");
+      return;
+    }
 
     if (!isValidOtp(otp)) {
       setError("Please enter the complete 6-digit OTP.");
       return;
     }
 
+    requestInProgress.current = true;
+
     setError("");
     setMessage("");
     setLoading(true);
 
     try {
-      const result = await verifyDemoOtp(otp);
+      const result = await authApi.verifyOtp(
+        challenge.challengeId,
+        otp
+      );
 
-      if (!result.success) {
-        setError(result.message);
-        return;
+      if (
+        result.verified !== true ||
+        result.challengeId !== challenge.challengeId
+      ) {
+        throw new Error("OTP verification could not be confirmed.");
       }
 
       setOtp("");
-      onSuccess();
-    } catch {
-      setError("Unable to verify OTP. Please try again.");
+      onSuccess(result.challengeId);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to verify OTP. Please try again."
+      );
     } finally {
+      requestInProgress.current = false;
       setLoading(false);
     }
   };
 
   const handleResend = async () => {
-    if (remaining > 0 || busy) return;
+    if (remaining > 0 || requestInProgress.current) {
+      return;
+    }
+
+    requestInProgress.current = true;
 
     setResending(true);
     setError("");
     setMessage("");
 
     try {
-      const result = await sendDemoOtp(mobile);
-
-      if (!result.success) {
-        setError(result.message);
-        return;
-      }
+      const newChallenge = await authApi.sendOtp(mobile);
 
       setOtp("");
-      setRemaining(authConfig.resendSeconds);
-      setTimerVersion((previous) => previous + 1);
-      setMessage(result.message);
-    } catch {
-      setError("Unable to resend demo OTP.");
+      setExpired(false);
+      setRemaining(newChallenge.resendAfterSeconds);
+
+      onChallengeChange(newChallenge);
+
+      setMessage(
+        "A new OTP has been sent to your mobile number."
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to resend OTP. Please try again."
+      );
     } finally {
+      requestInProgress.current = false;
       setResending(false);
     }
   };
+
+  const timerLabel =
+    `${String(Math.floor(remaining / 60)).padStart(2, "0")}:` +
+    `${String(remaining % 60).padStart(2, "0")}`;
 
   return (
     <div>
@@ -157,7 +193,7 @@ export default function OtpVerificationScreen({
 
       <p className="mt-3 text-sm leading-7 text-slate-500">
         Enter the 6-digit verification code
-        for your mobile number.
+        sent to your mobile number.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -183,28 +219,37 @@ export default function OtpVerificationScreen({
         <OtpInput
           value={otp}
           error={error}
-          disabled={busy}
+          disabled={busy || expired}
           onChange={(value) => {
             setOtp(value);
             setError("");
           }}
         />
 
-        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <Info
+        {expired && (
+          <p
+            role="alert"
+            className="mt-3 text-xs font-medium text-red-600"
+          >
+            Your OTP has expired. Request a new OTP.
+          </p>
+        )}
+
+        <div className="mt-5 flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+          <ShieldCheck
             size={17}
-            className="mt-0.5 shrink-0 text-amber-600"
+            className="mt-0.5 shrink-0 text-[#00865D]"
           />
 
-          <p className="text-xs leading-5 text-amber-800">
-            Demo OTP: <strong>{authConfig.demo.otp}</strong>.
-            No SMS has been sent.
+          <p className="text-xs leading-5 text-slate-600">
+            Never share your verification code with anyone.
+            MarketPe will never ask you to disclose your OTP.
           </p>
         </div>
 
         <button
           type="submit"
-          disabled={busy || otp.length !== 6}
+          disabled={busy || expired || otp.length !== 6}
           className="mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-xl bg-[#00BF83] px-5 text-sm font-bold text-[#062B36] hover:bg-[#00D695] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? (
@@ -217,7 +262,7 @@ export default function OtpVerificationScreen({
             </>
           ) : (
             <>
-              Verify & Continue
+              Verify &amp; Continue
               <ArrowRight size={19} />
             </>
           )}
@@ -237,13 +282,17 @@ export default function OtpVerificationScreen({
         >
           <RefreshCw
             size={14}
-            className={resending ? "animate-spin motion-reduce:animate-none" : ""}
+            className={
+              resending
+                ? "animate-spin motion-reduce:animate-none"
+                : ""
+            }
           />
 
           {resending
             ? "Resending..."
             : remaining > 0
-            ? `Resend in 00:${String(remaining).padStart(2, "0")}`
+            ? `Resend in ${timerLabel}`
             : "Resend OTP"}
         </button>
       </div>

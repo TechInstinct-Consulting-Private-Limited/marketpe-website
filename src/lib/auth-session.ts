@@ -1,91 +1,121 @@
 
-import type {
-  AuthUser,
-  DemoSession,
-} from "@/types/auth";
+import {
+  authApi,
+  AuthApiError,
+  type AuthenticatedSession,
+} from "@/lib/auth-api";
 
-const SESSION_KEY = "marketpe:demo-session:v1";
+import type { AuthUser } from "@/types/auth";
 
-const SESSION_DURATION =
-  8 * 60 * 60 * 1000;
+let pendingSessionRequest:
+  | Promise<AuthUser | null>
+  | null = null;
 
-export function saveDemoSession(
-  user: AuthUser
-): void {
-  if (typeof window === "undefined") return;
-
-  const now = Date.now();
-
-  const session: DemoSession = {
-    version: 1,
-    user,
-    createdAt: now,
-    expiresAt: now + SESSION_DURATION,
-  };
-
-  try {
-    window.sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify(session)
-    );
-  } catch {
-    // Session remains available in React memory
-    // when browser storage is unavailable.
+export function normalizeAuthUser(
+  session: AuthenticatedSession
+): AuthUser {
+  if (
+    session.authenticated !== true ||
+    !session.user?.id ||
+    !/^[6-9]\d{9}$/.test(session.user.mobile)
+  ) {
+    throw new Error("Invalid authenticated session.");
   }
+
+  return {
+    id: session.user.id,
+    mobile: session.user.mobile,
+
+    // Temporary display name until Profile API integration.
+    name: "MarketPe User",
+
+    // Never assume KYC verification.
+    kycStatus: "unknown",
+
+    isDemo: false,
+  };
 }
 
-export function clearDemoSession(): void {
+export function clearLegacyDemoSession(): void {
   if (typeof window === "undefined") return;
 
   try {
     window.sessionStorage.removeItem(
-      SESSION_KEY
+      "marketpe:demo-session:v1"
     );
   } catch {
     // Browser storage may be unavailable.
   }
 }
 
-export function getDemoSession(): DemoSession | null {
-  if (typeof window === "undefined") {
-    return null;
+function isUnauthorized(error: unknown): boolean {
+  return (
+    error instanceof AuthApiError &&
+    error.status === 401
+  );
+}
+
+async function loadSession(): Promise<AuthUser | null> {
+  try {
+    const session = await authApi.getSession();
+
+    return normalizeAuthUser(session);
+  } catch (error) {
+    if (!isUnauthorized(error)) {
+      throw error;
+    }
   }
 
+  // Access token may have expired.
+  // Attempt refresh using the HttpOnly refresh cookie.
+
   try {
-    const stored =
-      window.sessionStorage.getItem(SESSION_KEY);
+    const session = await authApi.refreshSession();
 
-    if (!stored) return null;
-
-    const session = JSON.parse(stored) as DemoSession;
-
-    const user = session?.user;
-
-    const valid =
-      session?.version === 1 &&
-      typeof session.createdAt === "number" &&
-      Number.isFinite(session.createdAt) &&
-      typeof session.expiresAt === "number" &&
-      Number.isFinite(session.expiresAt) &&
-      session.expiresAt > Date.now() &&
-      session.expiresAt > session.createdAt &&
-      user?.isDemo === true &&
-      typeof user.id === "string" &&
-      typeof user.name === "string" &&
-      typeof user.mobile === "string" &&
-      /^[6-9]\d{9}$/.test(user.mobile) &&
-      ["pending", "verified", "rejected"].includes(
-        user.kycStatus
-      );
-
-    if (!valid) {
-      clearDemoSession();
+    return normalizeAuthUser(session);
+  } catch (error) {
+    if (isUnauthorized(error)) {
       return null;
     }
 
-    return session;
-  } catch {
-    clearDemoSession();
-    return null;
+    throw error;
   }
+}
+
+export function restoreAuthSession(): Promise<AuthUser | null> {
+  if (pendingSessionRequest) {
+    return pendingSessionRequest;
+  }
+
+  pendingSessionRequest = loadSession().finally(() => {
+    pendingSessionRequest = null;
+  });
+
+  return pendingSessionRequest;
+}
+
+export async function getAuthenticatedUser(): Promise<AuthUser> {
+  const session = await authApi.getSession();
+
+  return normalizeAuthUser(session);
+}
+
+export async function destroyAuthSession(): Promise<void> {
+  // Avoid overlapping refresh and logout requests
+  // within the same browser tab.
+  if (pendingSessionRequest) {
+    try {
+      await pendingSessionRequest;
+    } catch {
+      // Continue with logout.
+    }
+  }
+
+  const result = await authApi.logout();
+
+  if (result.loggedOut !== true) {
+    throw new Error("Unable to confirm logout.");
+  }
+
+  clearLegacyDemoSession();
 }

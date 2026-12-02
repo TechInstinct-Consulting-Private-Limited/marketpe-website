@@ -1,62 +1,119 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   LockKeyhole,
   ArrowRight,
   LoaderCircle,
-  Info,
+  ShieldCheck,
 } from "lucide-react";
 
 import MpinInput from "@/components/auth/MpinInput";
 
-import { authConfig } from "@/config/auth";
-import { maskMobile } from "@/lib/auth-validation";
-import { verifyDemoMpin } from "@/lib/auth-demo";
+import {
+  maskMobile,
+  isValidMpin,
+} from "@/lib/auth-validation";
+
+import {
+  authApi,
+  type AuthenticatedSession,
+} from "@/lib/auth-api";
 
 interface MpinUnlockScreenProps {
   mobile: string;
   onBack: () => void;
-  onSuccess: () => void;
+  onSuccess: (session: AuthenticatedSession) => void;
+  onForgotMpin: () => Promise<void>;
 }
 
 export default function MpinUnlockScreen({
   mobile,
   onBack,
   onSuccess,
+  onForgotMpin,
 }: MpinUnlockScreenProps) {
   const [mpin, setMpin] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+
   const [loading, setLoading] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+
+  const requestInProgress = useRef(false);
+
+  const busy = loading || recovering;
 
   const handleUnlock = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
-    if (loading) return;
+    if (requestInProgress.current) return;
+
+    if (!isValidMpin(mpin)) {
+      setError("Please enter your 6-digit MPIN.");
+      return;
+    }
+
+    requestInProgress.current = true;
 
     setError("");
-    setNotice("");
     setLoading(true);
 
     try {
-      const result = await verifyDemoMpin(mpin);
+      const session = await authApi.unlockMpin(
+        mobile,
+        mpin
+      );
 
-      if (!result.success) {
-        setError(result.message);
-        return;
+      if (
+        session.authenticated !== true ||
+        !session.user?.id
+      ) {
+        throw new Error(
+          "Unable to confirm your authenticated session."
+        );
       }
 
       setMpin("");
-      onSuccess();
-    } catch {
-      setError("Unable to verify MPIN. Please try again.");
+
+      onSuccess(session);
+    } catch (error) {
+      setMpin("");
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to verify MPIN. Please try again."
+      );
     } finally {
+      requestInProgress.current = false;
       setLoading(false);
+    }
+  };
+
+  const handleForgotMpin = async () => {
+    if (requestInProgress.current) return;
+
+    requestInProgress.current = true;
+
+    setError("");
+    setMpin("");
+    setRecovering(true);
+
+    try {
+      await onForgotMpin();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to start MPIN recovery. Please try again."
+      );
+    } finally {
+      requestInProgress.current = false;
+      setRecovering(false);
     }
   };
 
@@ -75,7 +132,7 @@ export default function MpinUnlockScreen({
       </h1>
 
       <p className="mt-3 text-sm leading-7 text-slate-500">
-        Enter your 6-digit MPIN to unlock
+        Enter your 6-digit MPIN to securely unlock
         your MarketPe account.
       </p>
 
@@ -87,7 +144,7 @@ export default function MpinUnlockScreen({
         <button
           type="button"
           onClick={onBack}
-          disabled={loading}
+          disabled={busy}
           className="text-xs font-bold text-[#00865D] hover:underline disabled:opacity-50"
         >
           Change Number
@@ -103,7 +160,7 @@ export default function MpinUnlockScreen({
           label="Enter MPIN"
           value={mpin}
           error={error}
-          disabled={loading}
+          disabled={busy}
           onChange={(value) => {
             setMpin(value);
             setError("");
@@ -112,7 +169,7 @@ export default function MpinUnlockScreen({
 
         <button
           type="submit"
-          disabled={loading || mpin.length !== 6}
+          disabled={busy || mpin.length !== 6}
           className="mt-7 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-xl bg-[#00BF83] px-5 text-sm font-bold text-[#062B36] hover:bg-[#00D695] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? (
@@ -134,36 +191,39 @@ export default function MpinUnlockScreen({
 
       <button
         type="button"
-        disabled={loading}
-        onClick={() =>
-          setNotice(
-            "MPIN recovery will be available after backend integration."
-          )
-        }
-        className="mx-auto mt-6 block text-sm font-semibold text-[#00865D] hover:underline"
+        disabled={busy}
+        onClick={handleForgotMpin}
+        className="mx-auto mt-6 flex items-center justify-center gap-2 text-sm font-semibold text-[#00865D] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Forgot MPIN?
+        {recovering ? (
+          <>
+            <LoaderCircle
+              size={16}
+              className="animate-spin motion-reduce:animate-none"
+            />
+            Sending OTP...
+          </>
+        ) : (
+          "Forgot MPIN?"
+        )}
       </button>
 
-      {notice && (
-        <p
-          role="status"
-          className="mt-3 text-center text-xs leading-5 text-slate-500"
-        >
-          {notice}
-        </p>
-      )}
-
-      <div className="mt-7 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
-        <Info
-          size={17}
-          className="mt-0.5 shrink-0 text-amber-600"
+      <div className="mt-7 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <ShieldCheck
+          size={22}
+          className="mt-0.5 shrink-0 text-[#00865D]"
         />
 
-        <p className="text-xs leading-5 text-amber-800">
-          Demo MPIN: <strong>{authConfig.demo.mpin}</strong>.
-          This does not unlock a real account.
-        </p>
+        <div>
+          <p className="text-xs font-semibold text-[#00865D]">
+            Secure MPIN Login
+          </p>
+
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Your MPIN protects access to your account
+            on this browser. Never share it with anyone.
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -159,13 +159,19 @@ export default function NavbarUserActions({
     closeSignal,
   ]);
 
-  const handleLogout = () => {
+const handleLogout = async () => {
+  try {
+    await logout();
+
     closeDropdown();
 
-    logout();
-
     router.replace(routes.home);
-  };
+  } catch {
+    window.alert(
+      "Unable to logout securely. Please try again."
+    );
+  }
+};
 
   if (!user) {
     return null;

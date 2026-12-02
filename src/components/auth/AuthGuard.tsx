@@ -62,7 +62,7 @@ export default function AuthGuard({
 
           <p className="mt-2 text-sm text-slate-500">
             {isLoading
-              ? "Please wait while we check your demo session."
+              ? "Please wait while we verify your session."
               : "Redirecting you to the login page."}
           </p>
 

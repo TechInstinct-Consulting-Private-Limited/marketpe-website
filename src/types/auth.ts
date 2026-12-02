@@ -1,5 +1,6 @@
 
 export type KycStatus =
+  | "unknown"
   | "pending"
   | "verified"
   | "rejected";
@@ -9,25 +10,18 @@ export interface AuthUser {
   name: string;
   mobile: string;
   kycStatus: KycStatus;
-  isDemo: true;
-}
-
-export interface DemoSession {
-  version: 1;
-  user: AuthUser;
-  createdAt: number;
-  expiresAt: number;
+  isDemo: false;
 }
 
 export interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  sessionError: string | null;
 
-  login: (
-    mobile: string,
-    isExistingUser: boolean
-  ) => void;
+  login: () => Promise<void>;
 
-  logout: () => void;
+  logout: () => Promise<void>;
+
+  restoreSession: () => Promise<void>;
 }

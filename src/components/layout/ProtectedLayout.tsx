@@ -75,11 +75,17 @@ export default function ProtectedLayout({
     ? GraduationCap
     : LockKeyhole;
 
-  const handleLogout = () => {
-    logout();
+const handleLogout = async () => {
+  try {
+    await logout();
 
     router.replace(routes.home);
-  };
+  } catch {
+    window.alert(
+      "Unable to logout securely. Please try again."
+    );
+  }
+};
 
   return (
     <main className="min-h-[70vh] w-full bg-[#F5F7FA] px-3 py-6 sm:px-6 lg:px-8">

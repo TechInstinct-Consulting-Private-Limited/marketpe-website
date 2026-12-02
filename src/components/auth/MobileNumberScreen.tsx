@@ -7,14 +7,13 @@ import {
   Smartphone,
   ArrowRight,
   LoaderCircle,
-  Info,
+  ShieldCheck,
 } from "lucide-react";
 
 import MobileNumberInput from
   "@/components/auth/MobileNumberInput";
 
 import { isValidMobile } from "@/lib/auth-validation";
-import { authConfig } from "@/config/auth";
 
 interface MobileNumberScreenProps {
   mobile: string;
@@ -116,27 +115,21 @@ export default function MobileNumberScreen({
         </button>
       </form>
 
-      <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <div className="flex items-center gap-2">
-          <Info size={17} className="text-amber-600" />
+      <div className="mt-7 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <ShieldCheck
+          size={22}
+          className="mt-0.5 shrink-0 text-[#00865D]"
+        />
 
-          <p className="text-xs font-bold text-amber-800">
-            Frontend Demo Mode
-          </p>
-        </div>
-
-        <div className="mt-3 space-y-2 text-xs leading-5 text-amber-800">
-          <p>
-            Existing user: {authConfig.demo.existingMobile}
+        <div>
+          <p className="text-xs font-bold text-[#00865D]">
+            Secure Account Access
           </p>
 
-          <p>
-            New user: {authConfig.demo.newMobile}
-          </p>
-
-          <p>
-            No real authentication or SMS delivery
-            is performed.
+          <p className="mt-1 text-xs leading-6 text-slate-600">
+            Your mobile number is used to securely
+            verify your identity and access your
+            MarketPe account.
           </p>
         </div>
       </div>

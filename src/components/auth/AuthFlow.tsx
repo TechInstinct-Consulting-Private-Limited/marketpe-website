@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   AnimatePresence,
@@ -21,20 +21,16 @@ import MpinUnlockScreen from
 import MpinSetupScreen from
   "@/components/auth/MpinSetupScreen";
 
-import DigiLockerScreen from
-  "@/components/auth/DigiLockerScreen";
-
 import AuthSuccessScreen from
   "@/components/auth/AuthSuccessScreen";
 
 import {
-  checkMobileNumber,
-  sendDemoOtp,
-} from "@/lib/auth-demo";
+  authApi,
+  type OtpChallenge,
+  type AuthenticatedSession,
+} from "@/lib/auth-api";
 
-import type {
-  AuthScreen,
-} from "@/config/auth";
+import type { AuthScreen } from "@/config/auth";
 
 export default function AuthFlow() {
   const reduceMotion = useReducedMotion();
@@ -45,54 +41,120 @@ export default function AuthFlow() {
   const [mobile, setMobile] =
     useState("");
 
-  const [
-    isExistingUser,
-    setIsExistingUser,
-  ] = useState(false);
+  const [challenge, setChallenge] =
+    useState<OtpChallenge | null>(null);
 
-  const handleMobileContinue = async () => {
-    const result =
-      await checkMobileNumber(mobile);
+  const [verifiedChallengeId, setVerifiedChallengeId] =
+    useState<string | null>(null);
 
-    if (!result.success) {
+  const [recognizedDevice, setRecognizedDevice] =
+    useState(false);
+
+  const requestInProgress = useRef(false);
+
+  const requestOtp = async () => {
+    const result = await authApi.sendOtp(mobile);
+
+    if (
+      !result.challengeId ||
+      !Number.isFinite(Date.parse(result.expiresAt)) ||
+      Date.parse(result.expiresAt) <= Date.now() ||
+      !Number.isFinite(result.resendAfterSeconds) ||
+      result.resendAfterSeconds < 0
+    ) {
       throw new Error(
-        "Unable to check mobile number."
+        "Unable to create a valid OTP challenge."
       );
     }
 
-    setIsExistingUser(
-      result.recognizedDevice
-    );
-
-    if (
-      result.nextScreen === "mpin-unlock"
-    ) {
-      setScreen("mpin-unlock");
-
-      return;
-    }
-
-    const otpResult =
-      await sendDemoOtp(mobile);
-
-    if (!otpResult.success) {
-      throw new Error(otpResult.message);
-    }
-
+    setChallenge(result);
+    setVerifiedChallengeId(null);
     setScreen("otp");
   };
 
-  const handleChangeMobile = () => {
-    setIsExistingUser(false);
+  const handleMobileContinue = async () => {
+    if (requestInProgress.current) return;
 
-    setScreen("mobile");
+    requestInProgress.current = true;
+
+    try {
+      const result =
+        await authApi.continueWithMobile(mobile);
+
+      setChallenge(null);
+      setVerifiedChallengeId(null);
+
+      if (result.next === "MPIN") {
+        setRecognizedDevice(true);
+        setScreen("mpin-unlock");
+        return;
+      }
+
+      if (result.next === "OTP") {
+        setRecognizedDevice(false);
+        await requestOtp();
+        return;
+      }
+
+      throw new Error(
+        "Unable to determine the authentication method."
+      );
+    } finally {
+      requestInProgress.current = false;
+    }
   };
 
-  const handleRestart = () => {
-    setMobile("");
+  const handleOtpVerified = (
+    challengeId: string
+  ) => {
+    if (
+      !challenge ||
+      challenge.challengeId !== challengeId
+    ) {
+      throw new Error(
+        "Invalid OTP verification challenge."
+      );
+    }
 
-    setIsExistingUser(false);
+    setVerifiedChallengeId(challengeId);
+    setScreen("mpin-setup");
+  };
 
+  const handleForgotMpin = async () => {
+    if (requestInProgress.current) return;
+
+    requestInProgress.current = true;
+
+    try {
+      await requestOtp();
+    } finally {
+      requestInProgress.current = false;
+    }
+  };
+
+  const handleAuthenticated = (
+    session: AuthenticatedSession
+  ) => {
+    if (
+      session.authenticated !== true ||
+      !session.user?.id ||
+      session.user.mobile !== mobile
+    ) {
+      throw new Error(
+        "Unable to confirm your account session."
+      );
+    }
+
+    setChallenge(null);
+    setVerifiedChallengeId(null);
+
+    setScreen("success");
+  };
+
+  const handleChangeMobile = () => {
+    setChallenge(null);
+    setVerifiedChallengeId(null);
+    setRecognizedDevice(false);
     setScreen("mobile");
   };
 
@@ -123,19 +185,17 @@ export default function AuthFlow() {
           <MobileNumberScreen
             mobile={mobile}
             onMobileChange={setMobile}
-            onContinue={
-              handleMobileContinue
-            }
+            onContinue={handleMobileContinue}
           />
         )}
 
-        {screen === "otp" && (
+        {screen === "otp" && challenge && (
           <OtpVerificationScreen
             mobile={mobile}
+            challenge={challenge}
             onBack={handleChangeMobile}
-            onSuccess={() =>
-              setScreen("mpin-setup")
-            }
+            onSuccess={handleOtpVerified}
+            onChallengeChange={setChallenge}
           />
         )}
 
@@ -143,38 +203,25 @@ export default function AuthFlow() {
           <MpinUnlockScreen
             mobile={mobile}
             onBack={handleChangeMobile}
-            onSuccess={() =>
-              setScreen("success")
-            }
+            onSuccess={handleAuthenticated}
+            onForgotMpin={handleForgotMpin}
           />
         )}
 
-        {screen === "mpin-setup" && (
-          <MpinSetupScreen
-            onSuccess={() =>
-              setScreen("kyc")
-            }
-          />
-        )}
-
-        {screen === "kyc" && (
-          <DigiLockerScreen
-            onSuccess={() =>
-              setScreen("success")
-            }
-          />
-        )}
+        {screen === "mpin-setup" &&
+          verifiedChallengeId && (
+            <MpinSetupScreen
+              challengeId={verifiedChallengeId}
+              onSuccess={handleAuthenticated}
+              onBack={handleChangeMobile}
+            />
+          )}
 
         {screen === "success" && (
           <AuthSuccessScreen
-            mobile={mobile}
-            isExistingUser={
-              isExistingUser
-            }
-            onRestart={handleRestart}
+            isExistingUser={recognizedDevice}
           />
         )}
-
       </motion.div>
     </AnimatePresence>
   );

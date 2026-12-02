@@ -99,17 +99,23 @@ export default function Navbar() {
     });
   };
 
-  const handleLogout = () => {
+const handleLogout = async () => {
+  try {
+    await logout();
+
     closeMobileMenu();
 
     setCloseSignal(
       (previous) => previous + 1
     );
 
-    logout();
-
     router.replace(routes.home);
-  };
+  } catch {
+    window.alert(
+      "Unable to logout securely. Please try again."
+    );
+  }
+};
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;

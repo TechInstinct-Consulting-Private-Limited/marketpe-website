@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,18 +14,14 @@ import {
 import type {
   AuthUser,
   AuthContextValue,
-  DemoSession,
 } from "@/types/auth";
 
 import {
-  saveDemoSession,
-  getDemoSession,
-  clearDemoSession,
+  clearLegacyDemoSession,
+  restoreAuthSession,
+  getAuthenticatedUser,
+  destroyAuthSession,
 } from "@/lib/auth-session";
-
-import {
-  authConfig,
-} from "@/config/auth";
 
 export const AuthContext =
   createContext<AuthContextValue | undefined>(
@@ -44,99 +41,178 @@ export function AuthProvider({
   const [isLoading, setIsLoading] =
     useState(true);
 
-  const [expiresAt, setExpiresAt] =
-    useState<number | null>(null);
+  const [sessionError, setSessionError] =
+    useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const session: DemoSession | null =
-        getDemoSession();
+  const operationVersion = useRef(0);
+  const loggingOut = useRef(false);
+  const restoring = useRef(false);
+  const loggingIn = useRef(false);
 
-      setUser(session?.user ?? null);
+  const restoreSession = useCallback(async () => {
+    if (
+      loggingOut.current ||
+      loggingIn.current ||
+      restoring.current
+    ) {
+      return;
+    }
 
-      setExpiresAt(
-        session?.expiresAt ?? null
+    restoring.current = true;
+
+    const version = ++operationVersion.current;
+
+    setSessionError(null);
+
+    try {
+      const currentUser =
+        await restoreAuthSession();
+
+      if (version !== operationVersion.current) {
+        return;
+      }
+
+      setUser(currentUser);
+    } catch {
+      if (version !== operationVersion.current) {
+        return;
+      }
+
+      setUser(null);
+
+      setSessionError(
+        "Unable to restore your session. Please try again."
       );
+    } finally {
+      restoring.current = false;
 
-      setIsLoading(false);
-    }, 0);
-
-    return () => window.clearTimeout(timer);
+      if (version === operationVersion.current) {
+        setIsLoading(false);
+      }
+    }
   }, []);
 
-  const login = useCallback(
-    (
-      mobile: string,
-      isExistingUser: boolean
-    ) => {
-      // Only dummy identities are persisted.
-      const demoMobile = isExistingUser
-        ? authConfig.demo.existingMobile
-        : authConfig.demo.newMobile;
+  useEffect(() => {
+    clearLegacyDemoSession();
 
-      if (!/^[6-9]\d{9}$/.test(mobile)) {
-        throw new Error(
-          "Invalid demo mobile number."
+    const timer = window.setTimeout(() => {
+      void restoreSession();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [restoreSession]);
+
+  const login = useCallback(async () => {
+    if (loggingOut.current || loggingIn.current) {
+      throw new Error(
+        "An authentication request is already in progress."
+      );
+    }
+
+    loggingIn.current = true;
+
+    const version = ++operationVersion.current;
+
+    setSessionError(null);
+
+    try {
+      // Authentication must already have succeeded
+      // through MPIN setup or MPIN unlock.
+
+      const authenticatedUser =
+        await getAuthenticatedUser();
+
+      if (version !== operationVersion.current) {
+        return;
+      }
+
+      setUser(authenticatedUser);
+    } catch (error) {
+      if (version === operationVersion.current) {
+        setUser(null);
+
+        setSessionError(
+          "Unable to confirm your authenticated session."
         );
       }
 
-      const demoUser: AuthUser = {
-        id: isExistingUser
-          ? "demo-existing-user"
-          : "demo-new-user",
+      throw error;
+    } finally {
+      loggingIn.current = false;
 
-        name: isExistingUser
-          ? "Demo Existing User"
-          : "Demo New User",
-
-        mobile: demoMobile,
-
-        kycStatus: "verified",
-
-        isDemo: true,
-      };
-
-      saveDemoSession(demoUser);
-
-      const session = getDemoSession();
-
-      setUser(demoUser);
-
-      setExpiresAt(
-        session?.expiresAt ??
-          Date.now() + 8 * 60 * 60 * 1000
-      );
-
-      setIsLoading(false);
-    },
-    []
-  );
-
-  const logout = useCallback(() => {
-    clearDemoSession();
-
-    setUser(null);
-    setExpiresAt(null);
-    setIsLoading(false);
+      if (version === operationVersion.current) {
+        setIsLoading(false);
+      }
+    }
   }, []);
 
-  useEffect(() => {
-    if (!expiresAt) return;
+  const logout = useCallback(async () => {
+if (loggingOut.current || loggingIn.current) {
+  throw new Error(
+    "An authentication request is already in progress."
+  );
+}
+    loggingOut.current = true;
 
-    const checkExpiry = () => {
-      if (Date.now() >= expiresAt) {
-        logout();
+    const version = ++operationVersion.current;
+
+    setSessionError(null);
+
+    try {
+      await destroyAuthSession();
+
+      if (version !== operationVersion.current) {
+        return;
+      }
+
+      setUser(null);
+    } catch (error) {
+      if (version === operationVersion.current) {
+        setSessionError(
+          "Unable to logout securely. Please try again."
+        );
+      }
+
+      throw error;
+    } finally {
+      loggingOut.current = false;
+
+      if (version === operationVersion.current) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  const isAuthenticated = Boolean(user);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const checkSession = () => {
+      if (
+        document.visibilityState === "visible" &&
+        !loggingOut.current &&
+        !loggingIn.current
+      ) {
+        void restoreSession();
       }
     };
 
     const timer = window.setInterval(
-      checkExpiry,
-      1000
+      checkSession,
+      60 * 1000
     );
 
     window.addEventListener(
       "focus",
-      checkExpiry
+      checkSession
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      checkSession
     );
 
     return () => {
@@ -144,20 +220,35 @@ export function AuthProvider({
 
       window.removeEventListener(
         "focus",
-        checkExpiry
+        checkSession
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        checkSession
       );
     };
-  }, [expiresAt, logout]);
+  }, [isAuthenticated, restoreSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: Boolean(user),
+      isAuthenticated,
       isLoading,
+      sessionError,
       login,
       logout,
+      restoreSession,
     }),
-    [user, isLoading, login, logout]
+    [
+      user,
+      isAuthenticated,
+      isLoading,
+      sessionError,
+      login,
+      logout,
+      restoreSession,
+    ]
   );
 
   return (
