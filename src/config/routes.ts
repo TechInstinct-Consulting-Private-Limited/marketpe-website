@@ -6,6 +6,7 @@ export const routes = {
   markets: "/markets",
   contests: "/contests",
   leaderboard: "/leaderboard",
+  downloadApp: "/download-app",
 
   // Authentication routes
   login: "/login",

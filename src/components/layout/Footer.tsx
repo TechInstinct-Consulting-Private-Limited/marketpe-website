@@ -8,6 +8,9 @@ import FooterHelpBanner from
 import FooterLinks from
   "@/components/layout/FooterLinks";
 
+import FooterAppDownload from
+  "@/components/layout/FooterAppDownload";
+
 import ResponsibleParticipation from
   "@/components/layout/ResponsibleParticipation";
 
@@ -79,6 +82,14 @@ export default function Footer() {
 
           </div>
 
+          {/* App Download Card */}
+
+          <div className="min-w-0 sm:col-span-2 lg:col-span-12">
+
+            <FooterAppDownload />
+
+          </div>
+
         </div>
 
         {/* Footer Bottom */}
@@ -88,14 +99,16 @@ export default function Footer() {
           {/* Copyright */}
 
           <div>
+
             <p className="text-xs leading-relaxed text-slate-400 sm:text-sm">
-              © {currentYear} MarketPe.
+              &copy; {currentYear} MarketPe.
               All rights reserved.
             </p>
 
             <p className="mt-1 text-[11px] text-slate-500">
               Explore. Predict. Progress.
             </p>
+
           </div>
 
           {/* Back to Top */}
