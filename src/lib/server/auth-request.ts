@@ -27,12 +27,19 @@ export function authError(
 export function validateAuthRequest(
     request: Request
 ): Response | null {
-    const expectedOrigin =
-        process.env.MARKETPE_WEB_ORIGIN;
+    const configuredOrigins =
+        process.env.MARKETPE_WEB_ORIGINS ??
+        process.env.MARKETPE_WEB_ORIGIN ??
+        "";
+
+    const allowedOrigins = configuredOrigins
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean);
 
     const origin = request.headers.get("origin");
 
-    if (!expectedOrigin || origin !== expectedOrigin) {
+    if (!origin || !allowedOrigins.includes(origin)) {
         return authError(
             403,
             "INVALID_ORIGIN",

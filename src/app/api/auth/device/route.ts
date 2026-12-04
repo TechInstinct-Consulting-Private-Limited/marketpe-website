@@ -7,10 +7,17 @@ import {
 export async function POST(request: Request) {
     const origin = request.headers.get("origin");
 
-    const expectedOrigin =
-        process.env.MARKETPE_WEB_ORIGIN;
+    const configuredOrigins =
+        process.env.MARKETPE_WEB_ORIGINS ??
+        process.env.MARKETPE_WEB_ORIGIN ??
+        "";
 
-    if (!expectedOrigin || origin !== expectedOrigin) {
+    const allowedOrigins = configuredOrigins
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+    if (!origin || !allowedOrigins.includes(origin)) {
         return NextResponse.json(
             {
                 success: false,
