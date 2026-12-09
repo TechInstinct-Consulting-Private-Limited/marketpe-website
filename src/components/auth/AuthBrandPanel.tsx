@@ -1,7 +1,6 @@
 
 "use client";
 
-import Link from "next/link";
 
 import {
   ChartCandlestick,
@@ -62,27 +61,9 @@ export default function AuthBrandPanel() {
         className="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-96 w-96 rounded-full bg-blue-500/10 blur-[100px]"
       />
 
-      <Link
-        href="/"
-        aria-label="MarketPe Home"
-        className="inline-flex w-fit items-center gap-2"
-      >
-        <ChartCandlestick
-          size={34}
-          strokeWidth={2.2}
-          className="text-[#00BF83]"
-        />
 
-        <span
-          className="text-[28px] font-black tracking-tight text-white"
-          style={{ fontFamily: "Arial, sans-serif" }}
-        >
-          MARKET
-          <span className="text-[#00BF83]">PE</span>
-        </span>
-      </Link>
 
-      <div className="my-10">
+      <div className="mb-10 mt-2">
         <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2">
           <Sparkles
             size={14}
@@ -243,11 +224,9 @@ export default function AuthBrandPanel() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 pt-5">
-        <p className="text-xs tracking-wide text-slate-400">
-          Explore. Predict. Progress.
-        </p>
-      </div>
+      <p className="text-xs tracking-wide text-slate-400">
+        Think. Predict. Win.
+      </p>
     </aside>
   );
 }

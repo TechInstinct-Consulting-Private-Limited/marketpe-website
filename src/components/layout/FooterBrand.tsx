@@ -1,8 +1,7 @@
-
 import Link from "next/link";
+import BrandLogo from "@/components/common/BrandLogo";
 
 import {
-  ChartCandlestick,
   ArrowUpRight,
 } from "lucide-react";
 
@@ -82,30 +81,7 @@ export default function FooterBrand() {
 
       {/* Brand Logo */}
 
-      <Link
-        href="/"
-        aria-label="MarketPe Home"
-        className="inline-flex w-fit items-center gap-2"
-      >
-        <ChartCandlestick
-          size={32}
-          strokeWidth={2.2}
-          className="text-[#00BF83]"
-          aria-hidden="true"
-        />
-
-        <span
-          className="text-[27px] font-black tracking-tight text-white"
-          style={{
-            fontFamily: "Arial, sans-serif",
-          }}
-        >
-          MARKET
-          <span className="text-[#00BF83]">
-            PE
-          </span>
-        </span>
-      </Link>
+      <BrandLogo variant="dark" size="lg" />
 
       {/* Brand Content */}
 
@@ -115,7 +91,7 @@ export default function FooterBrand() {
           Think. Predict.
 
           <span className="block text-[#00BF83]">
-            Progress.
+            Win.
           </span>
         </h2>
 

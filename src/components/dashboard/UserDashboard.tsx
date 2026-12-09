@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
 import { useParticipationMode } from "@/hooks/useParticipationMode";
 
 import { participationTheme } from "@/config/participation-theme";
@@ -25,6 +26,8 @@ import type { ContestStatus } from "@/types/dashboard";
 
 export default function UserDashboard() {
   const { user, isLoading } = useAuth();
+
+  const { displayName } = useProfile();
 
   const {
     mode,
@@ -133,7 +136,7 @@ export default function UserDashboard() {
       {/* Welcome Banner */}
 
       <DashboardWelcome
-        userName={user.name || "MarketPe User"}
+        userName={displayName}
         isNewUser={dashboardData.isNewUser}
       />
 

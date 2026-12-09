@@ -10,6 +10,10 @@ import {
   ParticipationModeProvider,
 } from "@/context/ParticipationModeContext";
 
+import {
+  ProfileProvider,
+} from "@/context/ProfileContext";
+
 interface AppProvidersProps {
   children: ReactNode;
 }
@@ -20,7 +24,9 @@ export default function AppProviders({
   return (
     <AuthProvider>
       <ParticipationModeProvider>
-        {children}
+        <ProfileProvider>
+          {children}
+        </ProfileProvider>
       </ParticipationModeProvider>
     </AuthProvider>
   );

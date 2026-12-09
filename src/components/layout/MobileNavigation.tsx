@@ -31,6 +31,8 @@ import { routes } from "@/config/routes";
 
 import { useAuth } from "@/hooks/useAuth";
 
+import { useProfile } from "@/hooks/useProfile";
+
 import {
   maskMobile,
 } from "@/lib/auth-validation";
@@ -77,10 +79,15 @@ export default function MobileNavigation({
 } = useParticipationMode();
 
   const {
-    user,
-    isAuthenticated,
-    isLoading,
+      user,
+      isAuthenticated,
+      isLoading,
   } = useAuth();
+
+  const {
+      displayName,
+      avatarInitials,
+  } = useProfile();
 
   const navigation = mainNavigation.filter(
     (item) =>
@@ -125,19 +132,21 @@ export default function MobileNavigation({
             {isAuthenticated && user && (
               <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#D5F0E5] bg-[#EAF9F2] p-4">
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#062B36]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#062B36]">
 
-                  <UserRound
-                    size={24}
-                    className="text-[#00BF83]"
-                  />
+                <span className="text-lg font-bold text-[#00BF83]">
+                    {avatarInitials}
+                </span>
 
-                </div>
+            </div>
 
                 <div className="min-w-0">
 
-                  <p className="truncate text-sm font-bold text-[#081C2C]">
-                    {user.name}
+                  <p
+                      title={displayName}
+                      className="truncate text-sm font-bold text-[#081C2C]"
+                  >
+                      {displayName}
                   </p>
 
                   <p className="mt-1 text-xs text-slate-500">

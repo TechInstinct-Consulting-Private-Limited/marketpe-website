@@ -1,40 +1,33 @@
-
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
+
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
 } from "motion/react";
 
-const candles = [
-  { height: 24, color: "#00BF83", delay: 0 },
-  { height: 38, color: "#00BF83", delay: 0.12 },
-  { height: 28, color: "#FF9428", delay: 0.24 },
-  { height: 48, color: "#00BF83", delay: 0.36 },
-  { height: 62, color: "#00BF83", delay: 0.48 },
-];
-
 export default function Preloader() {
   const [loading, setLoading] = useState(true);
   const reduceMotion = useReducedMotion();
 
-useEffect(() => {
-  const timer = window.setTimeout(() => {
-    setLoading(false);
-  }, 2250);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setLoading(false);
+    }, 1800);
 
-  return () => {
-    window.clearTimeout(timer);
-  };
-}, []);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   return (
     <AnimatePresence>
       {loading && (
         <motion.div
-          className="marketpe-preloader"
+          className="marketpe-orbit-preloader"
           role="status"
           aria-label="Loading MarketPe"
           initial={{ opacity: 1 }}
@@ -43,44 +36,60 @@ useEffect(() => {
             duration: reduceMotion ? 0 : 0.45,
           }}
         >
-          <div className="marketpe-loader-content">
+          <div className="marketpe-orbit-content">
 
-            {/* Candlestick Animation */}
+            {/* Background Glow */}
+
             <div
-              className="marketpe-loader-candles"
+              className="marketpe-orbit-glow"
               aria-hidden="true"
-            >
-              {candles.map((candle, index) => (
-                <div
-                  key={index}
-                  className="marketpe-loader-candle"
-                  style={{
-                    height: `${candle.height}px`,
-                    backgroundColor: candle.color,
-                    color: candle.color,
-                    animationDelay: `${candle.delay}s`,
-                  }}
-                />
-              ))}
+            />
+
+            {/* Logo and Orbit Ring */}
+
+            <div className="marketpe-orbit-container">
+
+              <motion.div
+                className="marketpe-orbit-ring"
+                aria-hidden="true"
+                animate={{
+                  rotate: reduceMotion ? 0 : 360,
+                }}
+                transition={{
+                  duration: 1.6,
+                  repeat: reduceMotion ? 0 : Infinity,
+                  ease: "linear",
+                }}
+              />
+
+              <div
+                className="marketpe-orbit-inner-ring"
+                aria-hidden="true"
+              />
+
+              <Image
+                src="/branding/marketpe-logo.png"
+                alt=""
+                width={160}
+                height={160}
+                priority
+                unoptimized
+                className="marketpe-orbit-logo"
+              />
+
             </div>
 
-            {/* Temporary MarketPe Logo */}
-            <div className="marketpe-loader-logo">
+            {/* Brand Name */}
+
+            <div className="marketpe-orbit-brand">
               MARKET<span>PE</span>
             </div>
 
-            {/* Loading Text */}
-            <p className="marketpe-loader-text">
-              LOADING EXPERIENCE
-            </p>
+            {/* Tagline */}
 
-            {/* Progress Animation */}
-            <div
-              className="marketpe-loader-progress"
-              aria-hidden="true"
-            >
-              <div className="marketpe-loader-progress-bar" />
-            </div>
+            <p className="marketpe-orbit-tagline">
+              Think. Predict. Win.
+            </p>
 
           </div>
         </motion.div>

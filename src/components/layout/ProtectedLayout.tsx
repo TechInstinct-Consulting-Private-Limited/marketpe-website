@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import { useProfile } from "@/hooks/useProfile";
+
 import {
   usePathname,
   useRouter,
@@ -64,6 +66,11 @@ export default function ProtectedLayout({
   const { user, logout } = useAuth();
 
   const {
+    displayName,
+    avatarInitials,
+  } = useProfile();
+
+  const {
     mode,
     config,
     isPracticeMode,
@@ -107,13 +114,18 @@ const handleLogout = async () => {
                 color: theme.color,
               }}
             >
-              <UserRound size={25} />
+              <span className="text-lg font-bold tracking-wide">
+                {avatarInitials}
+              </span>
             </div>
 
             <div className="min-w-0">
 
-              <p className="truncate text-sm font-bold text-[#081C2C]">
-                {user?.name}
+              <p
+                title={displayName}
+                className="truncate text-sm font-bold text-[#081C2C]"
+              >
+                {displayName}
               </p>
 
               <p className="mt-1 text-xs text-slate-500">

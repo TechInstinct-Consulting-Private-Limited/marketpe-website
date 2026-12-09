@@ -182,7 +182,7 @@ export default function MpinUnlockScreen({
             </>
           ) : (
             <>
-              Unlock Account
+             Login
               <ArrowRight size={19} />
             </>
           )}

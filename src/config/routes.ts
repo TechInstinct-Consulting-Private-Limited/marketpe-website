@@ -12,18 +12,26 @@ export const routes = {
   login: "/login",
   register: "/register",
 
+
+
   // Protected routes
   dashboard: "/dashboard",
   profile: "/profile",
   myContests: "/my-contests",
   wallet: "/wallet",
+
+  onboarding: "/onboarding",
+  digilockerCallback: "/kyc/digilocker/callback",
+
 } as const;
 
 export const protectedRoutes = [
-  routes.dashboard,
-  routes.profile,
-  routes.myContests,
-  routes.wallet,
+    routes.dashboard,
+    routes.profile,
+    routes.myContests,
+    routes.wallet,
+    routes.onboarding,
+    routes.digilockerCallback,
 ] as const;
 
 export const authRoutes = [

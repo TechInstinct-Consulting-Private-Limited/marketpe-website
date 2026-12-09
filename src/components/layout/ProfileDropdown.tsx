@@ -4,12 +4,16 @@
 import Link from "next/link";
 
 import {
-  UserRound,
   ChevronDown,
   ChevronRight,
   ShieldCheck,
+  ShieldAlert,
   LogOut,
 } from "lucide-react";
+
+import { useProfile } from "@/hooks/useProfile";
+
+import { useParticipationMode } from "@/hooks/useParticipationMode";
 
 import {
   AnimatePresence,
@@ -46,6 +50,24 @@ export default function ProfileDropdown({
 }: ProfileDropdownProps) {
   const reduceMotion = useReducedMotion();
 
+
+  const {
+  profile,
+  displayName,
+  avatarInitials,
+  isLoading: isProfileLoading,
+  error: profileError,
+} = useProfile();
+
+const {
+  config,
+  isPracticeMode,
+} = useParticipationMode();
+
+const isKycVerified =
+  profile?.user.kycVerified === true;
+
+
   return (
     <div className="sm:relative">
 
@@ -64,18 +86,19 @@ export default function ProfileDropdown({
 
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#062B36] sm:h-10 sm:w-10">
 
-          <UserRound
-            size={21}
-            strokeWidth={1.8}
-            className="text-white"
-          />
+        <span className="text-xs font-bold tracking-wide text-white">
+          {avatarInitials}
+        </span>
 
         </div>
 
         <div className="hidden max-w-[125px] text-left 2xl:block">
 
-          <p className="truncate text-xs font-bold text-[#081C2C]">
-            {user.name}
+          <p
+            title={displayName}
+            className="truncate text-xs font-bold text-[#081C2C]"
+          >
+            {displayName}
           </p>
 
           <p className="mt-0.5 text-[10px] text-slate-500">
@@ -133,35 +156,68 @@ export default function ProfileDropdown({
 
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
 
-                  <UserRound
-                    size={28}
-                    className="text-[#00BF83]"
-                  />
+                    <span className="text-xl font-bold tracking-wide text-[#00BF83]">
+                      {avatarInitials}
+                    </span>
 
                 </div>
 
                 <div className="min-w-0">
 
-                  <h2 className="truncate text-sm font-bold text-white">
-                    {user.name}
+                  <h2
+                    title={displayName}
+                    className="truncate text-sm font-bold text-white"
+                  >
+                    {displayName}
                   </h2>
 
                   <p className="mt-1 text-xs text-slate-300">
                     {maskMobile(user.mobile)}
                   </p>
 
-                  <div className="mt-2 flex items-center gap-1.5">
+                <div className="mt-2 flex items-center gap-1.5">
 
-                    <ShieldCheck
-                      size={13}
-                      className="text-[#00BF83]"
-                    />
+                  {isProfileLoading && !profile ? (
 
-                    <span className="text-[11px] font-semibold text-[#00BF83]">
-                      Demo Account
+                    <span className="text-[11px] font-medium text-slate-300">
+                      Checking verification...
                     </span>
 
-                  </div>
+                  ) : profileError || !profile ? (
+
+                    <span className="text-[11px] font-medium text-slate-300">
+                      Verification status unavailable
+                    </span>
+
+                  ) : isKycVerified ? (
+
+                    <>
+                      <ShieldCheck
+                        size={13}
+                        className="text-[#00BF83]"
+                      />
+
+                      <span className="text-[11px] font-semibold text-[#00BF83]">
+                        KYC Verified
+                      </span>
+                    </>
+
+                  ) : (
+
+                    <>
+                      <ShieldAlert
+                        size={13}
+                        className="text-amber-400"
+                      />
+
+                      <span className="text-[11px] font-semibold text-amber-400">
+                        KYC Not Verified
+                      </span>
+                    </>
+
+                  )}
+
+                </div>
 
                 </div>
 
@@ -270,8 +326,33 @@ export default function ProfileDropdown({
 
             <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 text-center">
 
-              <p className="text-[10px] text-slate-500">
-                MarketPe · Demo Session
+              <div className="flex items-center justify-center gap-1.5">
+
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isPracticeMode
+                      ? "bg-blue-500"
+                      : "bg-emerald-500"
+                  }`}
+                />
+
+                <span
+                  className={`text-[11px] font-semibold ${
+                    isPracticeMode
+                      ? "text-blue-700"
+                      : "text-emerald-700"
+                  }`}
+                >
+                  {config.label}
+                </span>
+
+              </div>
+
+              <p className="mt-1 text-[10px] text-slate-500">
+                {isPracticeMode
+                  ? "Virtual funds. No real-money transactions."
+                  : "MarketPe Account"}
               </p>
 
             </div>

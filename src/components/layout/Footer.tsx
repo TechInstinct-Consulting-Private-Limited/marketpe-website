@@ -105,9 +105,9 @@ export default function Footer() {
               All rights reserved.
             </p>
 
-            <p className="mt-1 text-[11px] text-slate-500">
-              Explore. Predict. Progress.
-            </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Think. Predict. Win.
+              </p>
 
           </div>
 

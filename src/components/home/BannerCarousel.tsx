@@ -1,6 +1,8 @@
 
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -139,114 +141,169 @@ export default function BannerCarousel() {
       className="relative w-full overflow-hidden rounded-2xl"
       style={{ backgroundColor: banner.background }}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={banner.id}
-          initial={{
-            opacity: 0,
-            x: reduceMotion ? 0 : 15,
-          }}
-          animate={{
-            opacity: 1,
-            x: 0,
-          }}
-          exit={{
-            opacity: 0,
-            x: reduceMotion ? 0 : -15,
-          }}
-          transition={{
-            duration: reduceMotion ? 0 : 0.25,
-          }}
-          className="relative grid min-h-[300px] grid-cols-1 items-center overflow-hidden px-6 pb-16 pt-8 sm:px-10 md:grid-cols-2 lg:min-h-[340px] lg:px-16"
-        >
-          {/* Decorative background */}
-          <div
-            className="pointer-events-none absolute -right-20 -top-32 h-[400px] w-[400px] rounded-full opacity-10 blur-3xl"
-            style={{ backgroundColor: banner.accent }}
-          />
+<AnimatePresence mode="wait" initial={false}>
+  <motion.div
+    key={banner.id}
+    initial={{
+      opacity: 0,
+      x: reduceMotion ? 0 : 15,
+    }}
+    animate={{
+      opacity: 1,
+      x: 0,
+    }}
+    exit={{
+      opacity: 0,
+      x: reduceMotion ? 0 : -15,
+    }}
+    transition={{
+      duration: reduceMotion ? 0 : 0.25,
+    }}
+      className={
+        banner.type === "image"
+          ? "relative aspect-[1170/1280] w-full overflow-hidden md:aspect-auto md:h-[340px]"
+          : "relative grid h-[460px] grid-cols-1 items-center overflow-hidden px-6 pb-16 pt-8 sm:px-10 md:h-[340px] md:grid-cols-2 lg:px-16"
+      }
+  >
+    {banner.type === "image" && banner.image ? (
+      /* Image Banner */
 
-          {/* Banner Content */}
-          <div className="relative z-10">
-            <p
-              className="mb-4 text-[11px] font-bold tracking-[0.18em] sm:text-xs"
-              style={{ color: banner.accent }}
-            >
-              {banner.tag}
-            </p>
+<a
+  href={banner.href}
+  aria-label={banner.buttonText}
+  className="relative block h-full w-full overflow-hidden"
+>
+  {/* Desktop Banner */}
+  <div className="relative hidden h-full w-full md:block">
+    <Image
+      src={banner.image}
+      alt={banner.imageAlt || banner.title}
+      fill
+      sizes="(min-width: 768px) 100vw, 1px"
+      priority={banner.id === 1}
+      className="object-cover object-center"
+    />
+  </div>
 
-            <h2
-              className="text-[32px] font-black leading-[1.08] tracking-tight text-white sm:text-[42px] lg:text-[52px]"
+{/* Mobile Banner */}
+<div className="absolute inset-0 md:hidden">
+  <Image
+    src={banner.mobileImage || banner.image}
+    alt={banner.imageAlt || banner.title}
+    fill
+    sizes="(max-width: 767px) 100vw, 1px"
+    priority={banner.id === 1}
+    className="object-cover object-center"
+  />
+</div>
+</a>
+    ) : (
+      <>
+        {/* Decorative Background */}
+
+        <div
+          className="pointer-events-none absolute -right-20 -top-32 h-[400px] w-[400px] rounded-full opacity-10 blur-3xl"
+          style={{
+            backgroundColor: banner.accent,
+          }}
+        />
+
+        {/* Banner Content */}
+
+        <div className="relative z-10">
+          <p
+            className="mb-4 text-[11px] font-bold tracking-[0.18em] sm:text-xs"
+            style={{
+              color: banner.accent,
+            }}
+          >
+            {banner.tag}
+          </p>
+
+          <h2
+            className="text-[32px] font-black leading-[1.08] tracking-tight text-white sm:text-[42px] lg:text-[52px]"
+            style={{
+              fontFamily: "Arial, Helvetica, sans-serif",
+            }}
+          >
+            {banner.title}
+
+            <span
+              className="block"
               style={{
-                fontFamily: "Arial, Helvetica, sans-serif",
+                color: banner.accent,
               }}
             >
-              {banner.title}
+              {banner.subtitle}
+            </span>
+          </h2>
 
-              <span
-                className="block"
-                style={{ color: banner.accent }}
-              >
-                {banner.subtitle}
-              </span>
-            </h2>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
+            {banner.description}
+          </p>
 
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
-              {banner.description}
-            </p>
+          <a
+            href={banner.href}
+            className="mt-6 inline-flex items-center gap-3 rounded-lg px-5 py-3 text-sm font-bold text-[#062B36] transition-opacity hover:opacity-90"
+            style={{
+              backgroundColor: banner.accent,
+            }}
+          >
+            {banner.buttonText}
 
-            <a
-              href={banner.href}
-              className="mt-6 inline-flex items-center gap-3 rounded-lg px-5 py-3 text-sm font-bold text-[#062B36] transition-opacity hover:opacity-90"
-              style={{ backgroundColor: banner.accent }}
+            <ArrowRight size={18} />
+          </a>
+        </div>
+
+        {/* Banner Graphic */}
+
+        <div className="relative mx-auto mt-6 flex h-[150px] w-full max-w-[440px] items-center justify-center md:mt-0 md:h-[230px]">
+          {banner.type === "market" && (
+            <MarketGraphic />
+          )}
+
+          {banner.type === "contest" && (
+            <div
+              className="flex h-36 w-36 items-center justify-center rounded-full border md:h-48 md:w-48"
+              style={{
+                borderColor: `${banner.accent}30`,
+                backgroundColor: `${banner.accent}12`,
+              }}
             >
-              {banner.buttonText}
-              <ArrowRight size={18} />
-            </a>
-          </div>
-
-          {/* Banner Graphic */}
-          <div className="relative mx-auto mt-6 flex h-[150px] w-full max-w-[440px] items-center justify-center md:mt-0 md:h-[230px]">
-
-            {banner.type === "market" && (
-              <MarketGraphic />
-            )}
-
-            {banner.type === "contest" && (
-              <div
-                className="flex h-36 w-36 items-center justify-center rounded-full border md:h-48 md:w-48"
+              <Trophy
+                size={100}
+                strokeWidth={1.4}
                 style={{
-                  borderColor: `${banner.accent}30`,
-                  backgroundColor: `${banner.accent}12`,
+                  color: banner.accent,
                 }}
-              >
-                <Trophy
-                  size={100}
-                  strokeWidth={1.4}
-                  style={{ color: banner.accent }}
-                  aria-hidden="true"
-                />
-              </div>
-            )}
+                aria-hidden="true"
+              />
+            </div>
+          )}
 
-            {banner.type === "insights" && (
-              <div
-                className="flex h-36 w-36 items-center justify-center rounded-full border md:h-48 md:w-48"
+          {banner.type === "insights" && (
+            <div
+              className="flex h-36 w-36 items-center justify-center rounded-full border md:h-48 md:w-48"
+              style={{
+                borderColor: `${banner.accent}30`,
+                backgroundColor: `${banner.accent}12`,
+              }}
+            >
+              <ChartNoAxesCombined
+                size={100}
+                strokeWidth={1.5}
                 style={{
-                  borderColor: `${banner.accent}30`,
-                  backgroundColor: `${banner.accent}12`,
+                  color: banner.accent,
                 }}
-              >
-                <ChartNoAxesCombined
-                  size={100}
-                  strokeWidth={1.5}
-                  style={{ color: banner.accent }}
-                  aria-hidden="true"
-                />
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+                aria-hidden="true"
+              />
+            </div>
+          )}
+        </div>
+      </>
+    )}
+  </motion.div>
+</AnimatePresence>
 
       {/* Previous Button */}
       <button
