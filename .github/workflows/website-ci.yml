@@ -109,14 +109,14 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  cd-dry-run:
-    name: Website CD gateway dry run
+  cd-production-deploy:
+    name: Website production deployment
     needs: website-build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.repository.fork == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: marketpe-website-cd-dry-run
+      group: marketpe-website-production-deploy
       cancel-in-progress: false
     permissions:
       contents: read
@@ -179,7 +179,7 @@ jobs:
             exit 1
           fi
 
-      - name: Upload and validate Website release without activation
+      - name: Upload and deploy Website release
         shell: bash
         env:
           RELEASE_SHA256: ${{ steps.archive.outputs.sha256 }}
@@ -194,7 +194,7 @@ jobs:
           target="${MARKETPE_SSH_USER}@${MARKETPE_SSH_HOST}"
           ssh "${ssh_options[@]}" "$target" ping
           cat "release/marketpe-website-${GITHUB_SHA}.tar.gz" | ssh "${ssh_options[@]}" "$target" "upload website ${GITHUB_SHA} ${RELEASE_SHA256}"
-          ssh "${ssh_options[@]}" "$target" "deploy website ${GITHUB_SHA} ${RELEASE_SHA256} --dry-run"
+          ssh "${ssh_options[@]}" "$target" "deploy website ${GITHUB_SHA} ${RELEASE_SHA256} --apply"
 
       - name: Remove temporary SSH material
         if: always()
