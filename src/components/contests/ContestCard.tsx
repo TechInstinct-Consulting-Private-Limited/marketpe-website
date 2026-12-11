@@ -50,7 +50,8 @@ export default function ContestCard({
   const reduceMotion = useReducedMotion();
 
   const instrument =
-    instrumentConfig[contest.market.instrument];
+    instrumentConfig[contest.market.instrument] ??
+    instrumentConfig.nifty;
 
   const type =
     contestTypeConfig[contest.type];
@@ -60,6 +61,11 @@ export default function ContestCard({
 
   const mode =
     PARTICIPATION_MODES[contest.mode];
+
+  const currencyLabel =
+    contest.currency === "DEMO_CREDITS"
+      ? "Demo credits"
+      : mode.displayCurrency;
 
   const InstrumentIcon = instrument.icon;
   const TypeIcon = type.icon;
@@ -234,7 +240,7 @@ export default function ContestCard({
 
             <p className="mt-1 break-words text-xl font-bold tabular-nums tracking-tight text-[#081C2C]">
               {contest.market.currentPrice === null
-                ? "--"
+                ? "Unavailable"
                 : formatAmount(
                     contest.market.currentPrice
                   )}
@@ -250,6 +256,12 @@ export default function ContestCard({
                 {isPositive ? "+" : ""}
                 {change.toFixed(2)}%
               </div>
+            )}
+
+            {contest.market.stale && (
+              <p className="mt-1 text-[10px] font-medium text-amber-700">
+                Last verified market snapshot
+              </p>
             )}
 
           </div>
@@ -309,7 +321,7 @@ export default function ContestCard({
             </p>
 
             <p className="mt-0.5 text-[10px] font-medium text-[#B45309]">
-              {mode.displayCurrency}
+              {currencyLabel}
             </p>
 
           </div>
@@ -335,7 +347,7 @@ export default function ContestCard({
 
             {contest.entryFee > 0 && (
               <p className="mt-0.5 text-[10px] font-medium text-slate-500">
-                {mode.displayCurrency}
+                {currencyLabel}
               </p>
             )}
 

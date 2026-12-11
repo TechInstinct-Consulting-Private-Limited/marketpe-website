@@ -1,150 +1,150 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trophy } from "lucide-react";
 
 import ContestCard from "@/components/contests/ContestCard";
-
 import ContestPreviewModal from "@/components/home/ContestPreviewModal";
+import type { ContestLifecycleStatus, ContestType, UnifiedContest } from "@/types/contest";
 
-import { contests } from "@/config/contests";
-
-import type { UnifiedContest } from "@/types/contest";
-
-const filters = [
-  "All Contests",
-  "Indices",
-  "Crypto",
+const STATUS_FILTERS = [
+  { id: "ALL", label: "All" },
+  { id: "OPEN", label: "Open" },
+  { id: "SOON", label: "Upcoming" },
+  { id: "LIVE", label: "Live" },
 ] as const;
 
-type ContestFilter = (typeof filters)[number];
+type StatusFilter = (typeof STATUS_FILTERS)[number]["id"];
+type BackendContest = {
+  id: string; title: string; question: string; status: string; contestType?: string | null;
+  instrument?: { code?: string | null; name?: string | null };
+  currentPrice?: number | null; changePercent?: number | null; priceProvider?: string | null; priceObservedAt?: string | null;
+  entryCredits?: number | null; prizePoolCredits?: number | null; currency?: "DEMO_USDT" | "DEMO_CREDITS";
+  players?: number | null; playerCapacity?: number | null; fillPercent?: number | null;
+  opensAt?: string | null; liveAt?: string | null; closesAt?: string | null;
+};
+type DashboardPayload = { contests?: BackendContest[] };
+
+const supportedStatuses = new Set<ContestLifecycleStatus>(["SOON", "OPEN", "LIVE", "CLOSED", "SETTLED", "CANCELLED", "DRAFT"]);
+const supportedTypes = new Set<ContestType>(["DAY_OPEN", "ONE_HOUR", "MIDDAY", "CLOSING", "NEXT_DAY_CLOSE", "CUSTOM"]);
+
+function mapInstrument(code: string | null | undefined) {
+  const normalized = String(code ?? "").toUpperCase();
+  if (normalized.includes("BANK")) return "bank" as const;
+  if (normalized.includes("SENSEX")) return "sensex" as const;
+  return "nifty" as const;
+}
+
+function toContest(source: BackendContest): UnifiedContest | null {
+  if (!source.id || !source.title || !source.question) return null;
+  const rawStatus = String(source.status ?? "").toUpperCase();
+  const rawType = String(source.contestType ?? "CUSTOM").toUpperCase();
+  const observedAt = source.priceObservedAt ?? null;
+  const observedAtMs = observedAt ? Date.parse(observedAt) : Number.NaN;
+
+  return {
+    id: source.id, title: source.title, question: source.question,
+    status: supportedStatuses.has(rawStatus as ContestLifecycleStatus) ? rawStatus as ContestLifecycleStatus : "CANCELLED",
+    type: supportedTypes.has(rawType as ContestType) ? rawType as ContestType : "CUSTOM",
+    mode: "practice",
+    market: {
+      instrument: mapInstrument(source.instrument?.code), name: source.instrument?.name || source.title,
+      symbol: source.instrument?.code || "", currentPrice: Number.isFinite(Number(source.currentPrice)) ? Number(source.currentPrice) : null,
+      changePercent: Number.isFinite(Number(source.changePercent)) ? Number(source.changePercent) : null,
+      chartData: [], provider: source.priceProvider ?? null, observedAt,
+      stale: Number.isFinite(observedAtMs) ? Date.now() - observedAtMs > 120_000 : true,
+    },
+    entryFee: Number(source.entryCredits ?? 0), prizePool: Number(source.prizePoolCredits ?? 0),
+    participants: Number(source.players ?? 0), capacity: Number(source.playerCapacity ?? 0), fillPercent: Number(source.fillPercent ?? 0),
+    opensAt: source.opensAt ?? "", startsAt: source.liveAt ?? source.opensAt ?? "", liveAt: source.liveAt ?? null,
+    endsAt: source.closesAt ?? "", currency: source.currency ?? "DEMO_USDT",
+  };
+}
+
+function formatCountdown(target: string | null | undefined, now: number) {
+  const timestamp = target ? Date.parse(target) : Number.NaN;
+  if (!Number.isFinite(timestamp)) return "Schedule unavailable";
+  const remaining = Math.max(0, Math.floor((timestamp - now) / 1000));
+  return [Math.floor(remaining / 3600), Math.floor((remaining % 3600) / 60), remaining % 60]
+    .map((value) => String(value).padStart(2, "0")).join(":");
+}
+
+function contestTimeLabel(contest: UnifiedContest, now: number) {
+  if (contest.status === "SOON") return `Opens in ${formatCountdown(contest.opensAt, now)}`;
+  if (contest.status === "OPEN" && contest.liveAt) return `Live in ${formatCountdown(contest.liveAt, now)}`;
+  if (contest.status === "OPEN" || contest.status === "LIVE") return `Closes in ${formatCountdown(contest.endsAt, now)}`;
+  return contest.status === "SETTLED" ? "Results declared" : "Contest unavailable";
+}
 
 export default function PredictionContests() {
-  const [activeFilter, setActiveFilter] =
-    useState<ContestFilter>("All Contests");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [selectedContest, setSelectedContest] = useState<UnifiedContest | null>(null);
+  const [contests, setContests] = useState<UnifiedContest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [isStale, setIsStale] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const requestRef = useRef<AbortController | null>(null);
 
-  const [selectedContest, setSelectedContest] =
-    useState<UnifiedContest | null>(null);
-
-  const filteredContests = contests.filter(
-    (contest) => {
-      if (activeFilter === "All Contests") {
-        return true;
+  const loadContests = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setError("");
+    try {
+      const response = await fetch(`/api/contests?status=${statusFilter}`, { cache: "no-store", signal: controller.signal });
+      const result = await response.json() as { success?: boolean; data?: DashboardPayload };
+      if (!response.ok || result.success !== true || !result.data) throw new Error("Contest data is unavailable.");
+      const nextContests = (result.data.contests ?? []).map(toContest).filter((contest): contest is UnifiedContest => contest !== null);
+      if (!controller.signal.aborted) {
+        setContests(nextContests);
+        setIsStale(nextContests.some((contest) => contest.market.stale));
       }
-
-      return contest.category === activeFilter;
+    } catch (caught) {
+      if (controller.signal.aborted) return;
+      setIsStale(true);
+      if (contests.length === 0) setError(caught instanceof Error ? caught.message : "Contest data is unavailable.");
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setIsLoading(false);
+      }
     }
-  );
+  }, [contests.length, statusFilter]);
 
-  return (
-    <section
-      id="contests"
-      aria-labelledby="prediction-contests-heading"
-      className="w-full scroll-mt-24"
-    >
+  const selectStatusFilter = (filter: StatusFilter) => {
+    if (filter === statusFilter) return;
+    setContests([]);
+    setIsStale(false);
+    setError("");
+    setIsLoading(true);
+    setStatusFilter(filter);
+  };
 
-      {/* Section Header */}
+  useEffect(() => {
+    void Promise.resolve().then(loadContests);
+    const poller = window.setInterval(() => void loadContests(), 30_000);
+    return () => { window.clearInterval(poller); requestRef.current?.abort(); };
+  }, [loadContests]);
 
-      <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-        <div className="flex items-center gap-3">
+  const timeLabels = useMemo(() => new Map(contests.map((contest) => [contest.id, contestTimeLabel(contest, now)])), [contests, now]);
 
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFF3DF] text-[#D97706]">
-            <Trophy size={23} strokeWidth={2} />
-          </div>
-
-          <div>
-
-            <h2
-              id="prediction-contests-heading"
-              className="text-lg font-bold text-[#081C2C] sm:text-xl"
-            >
-              Prediction Contests
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-              Test your market knowledge and
-              explore prediction challenges
-            </p>
-
-          </div>
-
-        </div>
-
-        {/* Contest Filters */}
-
-        <div
-          aria-label="Filter prediction contests"
-          className="flex w-fit max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-white p-1"
-        >
-
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={activeFilter === filter}
-              onClick={() => setActiveFilter(filter)}
-              className={`whitespace-nowrap rounded-md px-3 py-2 text-xs font-semibold transition-colors ${
-                activeFilter === filter
-                  ? "bg-[#00BF83] text-[#062B36]"
-                  : "text-slate-500 hover:bg-slate-100"
-              }`}
-            >
-              {filter}
-            </button>
-          ))}
-
-        </div>
-
-      </div>
-
-      {/* Preview Information */}
-
-      <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-700">
-        Practice contest preview. Market prices,
-        rewards and participation counts are
-        illustrative. Contest joining is not
-        enabled yet.
-      </div>
-
-      {/* Unified Contest Grid */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1600px]:grid-cols-4">
-
-        {filteredContests.map((contest) => (
-          <ContestCard
-            key={contest.id}
-            contest={contest}
-            onAction={setSelectedContest}
-          />
-        ))}
-
-      </div>
-
-      {/* Empty State */}
-
-      {filteredContests.length === 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-
-          <Trophy
-            size={32}
-            className="mx-auto text-slate-300"
-          />
-
-          <p className="mt-3 text-sm font-semibold text-[#081C2C]">
-            No contests available
-          </p>
-
-        </div>
-      )}
-
-      {/* Contest Preview Modal */}
-
-      <ContestPreviewModal
-        contest={selectedContest}
-        onClose={() => setSelectedContest(null)}
-      />
-
-    </section>
-  );
+  return <section id="contests" aria-labelledby="prediction-contests-heading" className="w-full scroll-mt-24">
+    <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFF3DF] text-[#D97706]"><Trophy size={23} strokeWidth={2} /></div><div><h2 id="prediction-contests-heading" className="text-lg font-bold text-[#081C2C] sm:text-xl">Prediction Contests</h2><p className="mt-1 text-xs text-slate-500 sm:text-sm">Practice market predictions with live contest data.</p></div></div>
+      <div className="flex flex-wrap items-center gap-2"><div aria-label="Filter contest status" className="flex w-fit max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">{STATUS_FILTERS.map((filter) => <button key={filter.id} type="button" aria-pressed={statusFilter === filter.id} onClick={() => selectStatusFilter(filter.id)} className={`whitespace-nowrap rounded-md px-3 py-2 text-xs font-semibold transition-colors ${statusFilter === filter.id ? "bg-[#00BF83] text-[#062B36]" : "text-slate-500 hover:bg-slate-100"}`}>{filter.label}</button>)}</div><div aria-label="Filter participation mode" className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1"><button type="button" aria-pressed className="rounded-md bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">Practice</button><button type="button" disabled title="Real contests are coming soon" className="rounded-md px-3 py-2 text-xs font-semibold text-slate-400">Real · Coming Soon</button></div></div>
+    </div>
+    <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-700">Practice contests use non-withdrawable demo balances. No real-money participation is available.</div>
+    {isStale && contests.length > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">Showing the last verified contest snapshot while market data reconnects.</div>}
+    {isLoading && contests.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-500">Loading contests…</div>}
+    {error && contests.length === 0 && <div className="rounded-xl border border-rose-200 bg-rose-50 p-8 text-center"><p className="text-sm font-semibold text-rose-700">{error}</p><button type="button" onClick={() => void loadContests()} className="mt-3 text-sm font-bold text-[#00865D]">Try again</button></div>}
+    {!isLoading && !error && contests.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center"><Trophy size={32} className="mx-auto text-slate-300" /><p className="mt-3 text-sm font-semibold text-[#081C2C]">No contests available</p></div>}
+    {contests.length > 0 && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1600px]:grid-cols-4">{contests.map((contest) => <ContestCard key={contest.id} contest={contest} timeLabel={timeLabels.get(contest.id)} onAction={setSelectedContest} />)}</div>}
+    <ContestPreviewModal contest={selectedContest} onClose={() => setSelectedContest(null)} />
+  </section>;
 }

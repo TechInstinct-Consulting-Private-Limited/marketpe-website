@@ -16,10 +16,6 @@ import {
 
 import { instrumentConfig } from "@/config/dashboard";
 
-import {
-  formatParticipationCurrency,
-} from "@/lib/participation-currency";
-
 import type { UnifiedContest } from "@/types/contest";
 
 interface ContestPreviewModalProps {
@@ -32,6 +28,15 @@ const formatPrice = (price: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(price);
+
+const formatContestCurrency = (
+  amount: number,
+  contest: UnifiedContest
+) => `${formatPrice(amount)} ${
+  contest.currency === "DEMO_CREDITS"
+    ? "Demo credits"
+    : "Demo USDT"
+}`;
 
 export default function ContestPreviewModal({
   contest,
@@ -178,10 +183,7 @@ export default function ContestPreviewModal({
               </div>
 
               <p className="mt-2 break-words text-sm font-bold text-[#92400E]">
-                {formatParticipationCurrency(
-                  contest.prizePool,
-                  contest.mode
-                )}
+                {formatContestCurrency(contest.prizePool, contest)}
               </p>
 
             </div>
@@ -196,10 +198,7 @@ export default function ContestPreviewModal({
               <p className="mt-2 break-words text-sm font-bold">
                 {contest.entryFee === 0
                   ? "Free"
-                  : formatParticipationCurrency(
-                      contest.entryFee,
-                      contest.mode
-                    )}
+                  : formatContestCurrency(contest.entryFee, contest)}
               </p>
 
             </div>
@@ -247,9 +246,9 @@ export default function ContestPreviewModal({
             />
 
             <p>
-              This is a frontend contest preview.
-              No funds will be deducted and no
-              prediction will be submitted.
+              Contest data is live from the MarketPe
+              dashboard. Participation will be enabled
+              in a later approved phase.
             </p>
 
           </div>
