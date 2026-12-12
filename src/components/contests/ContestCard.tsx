@@ -34,6 +34,7 @@ interface ContestCardProps {
   contest: UnifiedContest;
   onAction: (contest: UnifiedContest) => void;
   timeLabel?: string;
+  actionDisabled?: boolean;
 }
 
 const formatAmount = (amount: number) =>
@@ -46,6 +47,7 @@ export default function ContestCard({
   contest,
   onAction,
   timeLabel,
+  actionDisabled = false,
 }: ContestCardProps) {
   const reduceMotion = useReducedMotion();
 
@@ -103,6 +105,7 @@ export default function ContestCard({
   const isRealMode = contest.mode === "real";
 
   const isDisabled =
+    actionDisabled ||
     isRealMode ||
     contest.status === "DRAFT" ||
     (contest.status === "OPEN" && isFull);

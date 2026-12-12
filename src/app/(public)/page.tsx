@@ -27,7 +27,7 @@ export default function Home() {
 
         <MarketOverview />
 
-        <PredictionContests />
+        <PredictionContests variant="featured" />
 
         <Leaderboard />
 

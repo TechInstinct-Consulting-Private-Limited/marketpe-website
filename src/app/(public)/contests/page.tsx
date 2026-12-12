@@ -23,7 +23,7 @@ export default function ContestsPage() {
           contest demonstrations.
         </p>
 
-        <PredictionContests />
+        <PredictionContests variant="explore" />
 
       </div>
 
