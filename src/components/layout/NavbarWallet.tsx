@@ -9,31 +9,14 @@ import {
 
 import { routes } from "@/config/routes";
 
-import {
-  useParticipationMode,
-} from "@/hooks/useParticipationMode";
-
 export default function NavbarWallet() {
-  const {
-    config,
-    isPracticeMode,
-  } = useParticipationMode();
+  const walletLabel = "Practice Wallet";
 
-  const walletLabel = isPracticeMode
-    ? "Practice Wallet"
-    : "Real Wallet";
-
-  const theme = isPracticeMode
-    ? {
-        container:
-          "border-blue-100 bg-blue-50 hover:border-blue-300 hover:bg-blue-100",
-        text: "text-blue-700",
-      }
-    : {
-        container:
-          "border-emerald-100 bg-emerald-50 hover:border-emerald-300 hover:bg-emerald-100",
-        text: "text-emerald-700",
-      };
+  const theme = {
+    container:
+      "border-blue-100 bg-blue-50 hover:border-blue-300 hover:bg-blue-100",
+    text: "text-blue-700",
+  };
 
   return (
     <Link
@@ -58,7 +41,7 @@ export default function NavbarWallet() {
         <span
           className={`whitespace-nowrap text-xs font-bold leading-tight ${theme.text}`}
         >
-          -- {config.displayCurrency}
+          Balance unavailable
         </span>
       </div>
 

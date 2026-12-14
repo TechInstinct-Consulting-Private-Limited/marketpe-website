@@ -10,6 +10,7 @@ import {
 
 import {
   DEFAULT_PARTICIPATION_MODE,
+  isParticipationModeEnabled,
   PARTICIPATION_MODES,
   PARTICIPATION_STORAGE_KEY,
 } from "@/config/participation";
@@ -48,8 +49,9 @@ function getSnapshot(): ParticipationMode {
     );
 
     if (
-      storedMode === "practice" ||
-      storedMode === "real"
+      (storedMode === "practice" ||
+        storedMode === "real") &&
+      isParticipationModeEnabled(storedMode)
     ) {
       return storedMode;
     }
@@ -108,10 +110,7 @@ export function ParticipationModeProvider({
 
   const setMode = useCallback(
     (nextMode: ParticipationMode) => {
-      if (
-        nextMode !== "practice" &&
-        nextMode !== "real"
-      ) {
+      if (!isParticipationModeEnabled(nextMode)) {
         return;
       }
 

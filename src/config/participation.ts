@@ -6,6 +6,20 @@ import type {
 export const DEFAULT_PARTICIPATION_MODE: ParticipationMode =
   "practice";
 
+// Real participation has no approved server-side implementation yet. This is
+// presentation support only; it must not be used to authorize operations.
+export const ENABLED_PARTICIPATION_MODES = [
+  "practice",
+] as const satisfies readonly ParticipationMode[];
+
+export function isParticipationModeEnabled(
+  mode: ParticipationMode
+): boolean {
+  return ENABLED_PARTICIPATION_MODES.includes(
+    mode as (typeof ENABLED_PARTICIPATION_MODES)[number]
+  );
+}
+
 export const PARTICIPATION_STORAGE_KEY =
   "marketpe:participation-mode";
 
