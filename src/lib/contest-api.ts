@@ -2,6 +2,13 @@ import { restoreAuthSession } from "@/lib/auth-session";
 
 export type ContestStatus = "ALL" | "OPEN" | "SOON" | "LIVE";
 
+export type PrizeDistributionTier = {
+  label: string;
+  startRank: number;
+  endRank: number;
+  percent: number;
+};
+
 export type WebContest = {
   publicId: string;
   title: string;
@@ -25,7 +32,7 @@ export type WebContest = {
   prizePool: { amount: number; currency: "DEMO_USDT" | "DEMO_CREDITS" };
   participation: { players: number; capacity: number; fillPercent: number };
   schedule: { opensAt: string | null; liveAt: string | null; closesAt: string | null };
-  prizeDistribution: unknown[];
+  prizeDistribution: PrizeDistributionTier[];
   settlement: { source: string | null; value: number | null };
 };
 
@@ -72,6 +79,27 @@ function invalidResponse(): never {
   throw new ContestApiError("Invalid contest service response.", "INVALID_RESPONSE", 502);
 }
 
+function parsePrizeDistribution(value: unknown): PrizeDistributionTier[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((tier) => {
+    if (!isRecord(tier) || !isString(tier.label) || !isFiniteNumber(tier.startRank) || !isFiniteNumber(tier.endRank) || !isFiniteNumber(tier.percent)) {
+      return [];
+    }
+
+    if (!Number.isInteger(tier.startRank) || !Number.isInteger(tier.endRank) || tier.startRank < 1 || tier.endRank < tier.startRank || tier.percent <= 0) {
+      return [];
+    }
+
+    return [{
+      label: tier.label,
+      startRank: tier.startRank,
+      endRank: tier.endRank,
+      percent: tier.percent,
+    }];
+  });
+}
+
 function parseContest(value: unknown): WebContest {
   if (!isRecord(value) || !isString(value.publicId) || !isString(value.title) || !isString(value.question) || !isString(value.contestType) || !isString(value.status) || value.mode !== "practice" || !isRecord(value.instrument) || !isRecord(value.market) || !isRecord(value.entryFee) || !isRecord(value.prizePool) || !isRecord(value.participation) || !isRecord(value.schedule) || !isRecord(value.settlement)) {
     return invalidResponse();
@@ -111,7 +139,7 @@ function parseContest(value: unknown): WebContest {
     prizePool: { amount: value.prizePool.amount, currency: value.prizePool.currency as "DEMO_USDT" | "DEMO_CREDITS" },
     participation: { players: value.participation.players, capacity: value.participation.capacity, fillPercent: value.participation.fillPercent },
     schedule: { opensAt: nullableString(value.schedule.opensAt), liveAt: nullableString(value.schedule.liveAt), closesAt: nullableString(value.schedule.closesAt) },
-    prizeDistribution: Array.isArray(value.prizeDistribution) ? value.prizeDistribution : [],
+    prizeDistribution: parsePrizeDistribution(value.prizeDistribution),
     settlement: { source: nullableString(value.settlement.source), value: nullableNumber(value.settlement.value) },
   };
 }

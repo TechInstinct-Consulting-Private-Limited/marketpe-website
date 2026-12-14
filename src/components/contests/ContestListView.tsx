@@ -4,7 +4,7 @@ import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
 
 import { contestLifecycleConfig, contestTypeConfig } from "@/config/contest-ui";
 import { instrumentConfig } from "@/config/dashboard";
-import { contestTimeLabel, formatContestCurrency } from "@/lib/contest-presentation";
+import { contestTimeLabel } from "@/lib/contest-presentation";
 import type { UnifiedContest } from "@/types/contest";
 
 type Props = {
@@ -21,6 +21,9 @@ const formatPrice = (value: number | null) =>
         maximumFractionDigits: 2,
       }).format(value);
 
+const currencyLabel = (currency: "DEMO_USDT" | "DEMO_CREDITS") =>
+  currency === "DEMO_USDT" ? "Demo USDT" : "Demo credits";
+
 export default function ContestListView({ contests, now, onAction }: Props) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -30,8 +33,8 @@ export default function ContestListView({ contests, now, onAction }: Props) {
           <col className="w-[150px]" />
           <col className="w-[135px]" />
           <col className="w-[105px]" />
+          <col className="w-[155px]" />
           <col className="w-[145px]" />
-          <col className="w-[135px]" />
           <col className="w-[115px]" />
           <col className="w-[165px]" />
           <col className="w-[145px]" />
@@ -95,11 +98,23 @@ export default function ContestListView({ contests, now, onAction }: Props) {
                     {lifecycle.label}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-3 py-4 font-semibold tabular-nums text-[#92400E]">
-                  {formatContestCurrency(contest.prizePool, contest.currency ?? "DEMO_USDT")}
+                <td className="px-3 py-4">
+                  <p className="whitespace-nowrap font-semibold tabular-nums text-[#92400E]">
+                    {formatPrice(contest.prizePool)}
+                  </p>
+                  <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-[#B45309]">
+                    {currencyLabel(contest.currency ?? "DEMO_USDT")}
+                  </p>
                 </td>
-                <td className="whitespace-nowrap px-3 py-4 font-semibold tabular-nums text-[#081C2C]">
-                  {contest.entryFee === 0 ? "Free" : formatContestCurrency(contest.entryFee, contest.currency ?? "DEMO_USDT")}
+                <td className="px-3 py-4">
+                  <p className="whitespace-nowrap font-semibold tabular-nums text-[#081C2C]">
+                    {contest.entryFee === 0 ? "Free" : formatPrice(contest.entryFee)}
+                  </p>
+                  {contest.entryFee > 0 && (
+                    <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-slate-500">
+                      {currencyLabel(contest.currency ?? "DEMO_USDT")}
+                    </p>
+                  )}
                 </td>
                 <td className="px-3 py-4">
                   <span className="whitespace-nowrap font-semibold text-[#081C2C]">{contest.participants} / {contest.capacity}</span>
