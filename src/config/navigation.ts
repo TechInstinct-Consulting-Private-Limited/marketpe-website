@@ -20,6 +20,7 @@ import { routes } from "@/config/routes";
 export interface NavigationItem {
   label: string;
   href: string;
+  authenticatedHref?: string;
   icon: LucideIcon;
   requiresAuth?: boolean;
 }
@@ -46,6 +47,7 @@ export const mainNavigation: NavigationItem[] = [
   {
     label: "Contests",
     href: routes.contests,
+    authenticatedHref: routes.dashboardContests,
     icon: Trophy,
   },
   {
@@ -110,6 +112,10 @@ export function isNavigationActive(
 ): boolean {
   if (href === "/") {
     return pathname === "/";
+  }
+
+  if (href === routes.dashboard) {
+    return pathname === routes.dashboard;
   }
 
   return (

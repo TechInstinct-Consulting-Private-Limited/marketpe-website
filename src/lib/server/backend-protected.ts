@@ -18,11 +18,14 @@ type ProtectedEndpoint =
     | "kyc/aadhaar/status"
     | "kyc/digilocker/initiate"
     | `kyc/digilocker/${string}/status`
-    | `kyc/digilocker/session/${string}/status`;
+    | `kyc/digilocker/session/${string}/status`
+    | "contests"
+    | `contests/${string}`;
 
 type ProtectedRequestOptions = {
     method?: "GET" | "POST";
     payload?: Record<string, unknown>;
+  searchParams?: URLSearchParams;
 };
 
 const SAFE_ERRORS: Record<string, string> = {
@@ -34,6 +37,7 @@ const SAFE_ERRORS: Record<string, string> = {
     KYC_NOT_FOUND: "Verification was not found.",
     KYC_CONFLICT: "Unable to start or update verification.",
     RATE_LIMITED: "Too many requests. Please try again later.",
+    CONTEST_NOT_FOUND: "Contest was not found.",
     FEATURE_DISABLED: "This service is currently unavailable.",
     SERVICE_UNAVAILABLE: "This service is currently unavailable.",
 };
@@ -50,12 +54,17 @@ function isAllowedEndpoint(
         return true;
     }
 
-    const match = endpoint.match(
+    if (endpoint === "contests") {
+      return true;
+    }
+
+    const kycMatch = endpoint.match(
         /^kyc\/digilocker\/(?:session\/)?([^/]+)\/status$/
     );
 
     return Boolean(
-        match && UUID_PATTERN.test(match[1])
+        (kycMatch && UUID_PATTERN.test(kycMatch[1])) ||
+        /^contests\/[a-z0-9][a-z0-9-]{2,79}$/i.test(endpoint)
     );
 }
 
@@ -123,6 +132,10 @@ export async function backendProtectedRequest(
         const url = new URL(
             `${baseUrl.replace(/\/+$/, "")}/api/web/v1/${endpoint}`
         );
+
+        if (options.searchParams) {
+            url.search = options.searchParams.toString();
+        }
 
         const isLocal =
             url.hostname === "localhost" ||

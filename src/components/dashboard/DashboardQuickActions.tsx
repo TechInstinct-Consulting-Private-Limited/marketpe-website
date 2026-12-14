@@ -34,7 +34,7 @@ const practiceQuickActions = [
     title: "Practice Contests",
     description: "Explore contests",
     icon: Trophy,
-    href: routes.contests,
+    href: routes.dashboardContests,
     color: "#D97706",
     background: "#FFF3DF",
   },

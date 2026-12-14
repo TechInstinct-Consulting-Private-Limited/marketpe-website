@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   UserRound,
   Wallet,
+  Trophy,
   Headset,
 } from "lucide-react";
 
@@ -47,6 +48,11 @@ interface MobileNavigationProps {
 }
 
 const accountLinks = [
+  {
+    label: "Contests",
+    href: routes.dashboardContests,
+    icon: Trophy,
+  },
   {
     label: "My Dashboard",
     href: routes.dashboard,
@@ -89,11 +95,18 @@ export default function MobileNavigation({
       avatarInitials,
   } = useProfile();
 
-  const navigation = mainNavigation.filter(
-    (item) =>
-      !item.requiresAuth ||
-      isAuthenticated
-  );
+  const navigation = mainNavigation
+    .filter(
+      (item) =>
+        !item.requiresAuth ||
+        isAuthenticated
+    )
+    .map((item) => ({
+      ...item,
+      href: isAuthenticated
+        ? item.authenticatedHref ?? item.href
+        : item.href,
+    }));
 
   return (
     <AnimatePresence>

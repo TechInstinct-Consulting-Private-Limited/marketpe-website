@@ -42,6 +42,11 @@ const navigation = [
     icon: UserRound,
   },
   {
+    label: "Contests",
+    href: routes.dashboardContests,
+    icon: Trophy,
+  },
+  {
     label: "My Contests",
     href: routes.myContests,
     icon: Trophy,
@@ -174,10 +179,12 @@ const handleLogout = async () => {
               const Icon = item.icon;
 
               const active =
-                pathname === item.href ||
-                pathname.startsWith(
-                  `${item.href}/`
-                );
+                item.href === routes.dashboard
+                  ? pathname === routes.dashboard
+                  : pathname === item.href ||
+                    pathname.startsWith(
+                      `${item.href}/`
+                    );
 
               return (
                 <Link

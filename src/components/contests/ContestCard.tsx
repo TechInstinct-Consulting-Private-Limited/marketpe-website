@@ -298,7 +298,7 @@ export default function ContestCard({
 
         {/* Contest Question */}
 
-        <p className="mt-3 text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
+        <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
           {contest.question}
         </p>
 
