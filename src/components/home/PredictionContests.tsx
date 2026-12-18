@@ -23,7 +23,7 @@ type BackendContest = {
   id: string; title: string; question: string; status: string; contestType?: string | null;
   instrument?: { code?: string | null; name?: string | null };
   currentPrice?: number | null; changePercent?: number | null; priceProvider?: string | null; priceObservedAt?: string | null;
-  entryCredits?: number | null; prizePoolCredits?: number | null; currency?: "DEMO_USDT" | "DEMO_CREDITS";
+  entryCredits?: number | string | null; prizePoolCredits?: number | string | null; currency?: "DEMO_USDT";
   players?: number | null; playerCapacity?: number | null; fillPercent?: number | null;
   opensAt?: string | null; liveAt?: string | null; closesAt?: string | null;
 };
@@ -45,7 +45,11 @@ function mapInstrument(code: string | null | undefined) {
 }
 
 function toContest(source: BackendContest): UnifiedContest | null {
-  if (!source.id || !source.title || !source.question) return null;
+  if (!source || !source.id || !source.title || !source.question) return null;
+  const validAmount = (value: unknown): value is number | string => typeof value === "number" ? Number.isFinite(value) && value >= 0 : typeof value === "string" && /^(0|[1-9]\d{0,12})\.\d{6}$/.test(value);
+  if (source.currency !== "DEMO_USDT" || !validAmount(source.entryCredits) || !validAmount(source.prizePoolCredits)) {
+    throw new Error("Invalid practice contest response.");
+  }
   const rawStatus = String(source.status ?? "").toUpperCase();
   const rawType = String(source.contestType ?? "CUSTOM").toUpperCase();
   const observedAt = source.priceObservedAt ?? null;
@@ -58,15 +62,15 @@ function toContest(source: BackendContest): UnifiedContest | null {
     mode: "practice",
     market: {
       instrument: mapInstrument(source.instrument?.code), name: source.instrument?.name || source.title,
-      symbol: source.instrument?.code || "", currentPrice: Number.isFinite(Number(source.currentPrice)) ? Number(source.currentPrice) : null,
-      changePercent: Number.isFinite(Number(source.changePercent)) ? Number(source.changePercent) : null,
+      symbol: source.instrument?.code || "", currentPrice: typeof source.currentPrice === "number" && Number.isFinite(source.currentPrice) ? source.currentPrice : null,
+      changePercent: typeof source.changePercent === "number" && Number.isFinite(source.changePercent) ? source.changePercent : null,
       chartData: [], provider: source.priceProvider ?? null, observedAt,
       stale: Number.isFinite(observedAtMs) ? Date.now() - observedAtMs > 120_000 : true,
     },
-    entryFee: Number(source.entryCredits ?? 0), prizePool: Number(source.prizePoolCredits ?? 0),
+    entryFee: source.entryCredits, prizePool: source.prizePoolCredits,
     participants: Number(source.players ?? 0), capacity: Number(source.playerCapacity ?? 0), fillPercent: Number(source.fillPercent ?? 0),
     opensAt: source.opensAt ?? "", startsAt: source.liveAt ?? source.opensAt ?? "", liveAt: source.liveAt ?? null,
-    endsAt: source.closesAt ?? "", currency: source.currency ?? "DEMO_USDT",
+    endsAt: source.closesAt ?? "", currency: source.currency,
   };
 }
 
@@ -107,8 +111,8 @@ export default function PredictionContests({
     try {
       const response = await fetch(`/api/contests?status=${statusFilter}`, { cache: "no-store", signal: controller.signal });
       const result = await response.json() as { success?: boolean; data?: DashboardPayload };
-      if (!response.ok || result.success !== true || !result.data) throw new Error("Contest data is unavailable.");
-      const nextContests = (result.data.contests ?? []).map(toContest).filter((contest): contest is UnifiedContest => contest !== null);
+      if (!response.ok || result.success !== true || !result.data || !Array.isArray(result.data.contests)) throw new Error("Contest data is unavailable.");
+      const nextContests = result.data.contests.map(toContest).filter((contest): contest is UnifiedContest => contest !== null);
       if (!controller.signal.aborted) {
         setContests(nextContests);
         setIsStale(nextContests.some((contest) => contest.market.stale));

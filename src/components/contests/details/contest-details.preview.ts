@@ -55,9 +55,18 @@ export const contestDetailsPreview: ContestDetailsData = {
         { rank: "6-10", percentage: "8", amount: "80.00" },
     ],
 
+    settlement: {
+        value: null,
+        source: null,
+        declaredAt: null,
+    },
+
     participation: {
     status: "ACTIVE",
     predictionValue: "25652.2000",
     joinedAt: "2026-12-16T11:55:00.000Z",
+    settledAt: null,
+    rank: null,
+    reward: "0.000000",
 },
 };

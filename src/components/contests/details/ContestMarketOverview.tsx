@@ -11,8 +11,10 @@ interface ContestMarketOverviewProps {
     contest: ContestDetailsData;
 }
 
-const formatPrice = (value: number | string) =>
-    new Intl.NumberFormat("en-IN", {
+const formatPrice = (value: number | string | null) =>
+    value === null || !Number.isFinite(Number(value))
+        ? "Unavailable"
+        : new Intl.NumberFormat("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(Number(value));

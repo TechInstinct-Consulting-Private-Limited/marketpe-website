@@ -21,6 +21,9 @@ export interface ContestEntryDetails {
     status: string;
     predictionValue: string | null;
     joinedAt: string;
+    settledAt: string | null;
+    rank: number | null;
+    reward: string;
 }
 
 export interface ContestDetailsData {
@@ -38,7 +41,7 @@ export interface ContestDetailsData {
     question: string;
 
     market: {
-        currentPrice: string;
+        currentPrice: string | null;
         changePercent: number;
         observedAt: string;
         history: number[];
@@ -64,6 +67,12 @@ export interface ContestDetailsData {
     };
 
     prizes: ContestPrizeTier[];
+
+    settlement: {
+        value: string | null;
+        source: string | null;
+        declaredAt: string | null;
+    };
 
     participation?: ContestEntryDetails | null;
 }

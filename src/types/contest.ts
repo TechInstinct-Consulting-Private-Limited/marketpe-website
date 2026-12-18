@@ -53,8 +53,8 @@ export interface UnifiedContest {
 
   market: ContestMarketData;
 
-  entryFee: number;
-  prizePool: number;
+  entryFee: number | string;
+  prizePool: number | string;
 
   participants: number;
   capacity: number;
@@ -63,7 +63,7 @@ export interface UnifiedContest {
   startsAt: string;
   endsAt: string;
   liveAt?: string | null;
-  currency?: "DEMO_USDT" | "DEMO_CREDITS";
+  currency?: "DEMO_USDT";
   fillPercent?: number;
 }
 

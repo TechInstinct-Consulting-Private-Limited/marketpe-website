@@ -4,7 +4,11 @@ import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
 
 import { contestLifecycleConfig, contestTypeConfig } from "@/config/contest-ui";
 import { instrumentConfig } from "@/config/dashboard";
-import { contestTimeLabel } from "@/lib/contest-presentation";
+import {
+  contestTimeLabel,
+  formatContestAmount,
+  isZeroContestAmount,
+} from "@/lib/contest-presentation";
 import type { UnifiedContest } from "@/types/contest";
 
 type Props = {
@@ -21,8 +25,8 @@ const formatPrice = (value: number | null) =>
         maximumFractionDigits: 2,
       }).format(value);
 
-const currencyLabel = (currency: "DEMO_USDT" | "DEMO_CREDITS") =>
-  currency === "DEMO_USDT" ? "Demo USDT" : "Demo credits";
+const currencyLabel = (currency: "DEMO_USDT") =>
+  currency === "DEMO_USDT" ? "Demo USDT" : "Currency unavailable";
 
 export default function ContestListView({ contests, now, onAction }: Props) {
   return (
@@ -100,7 +104,7 @@ export default function ContestListView({ contests, now, onAction }: Props) {
                 </td>
                 <td className="px-3 py-4">
                   <p className="whitespace-nowrap font-semibold tabular-nums text-[#92400E]">
-                    {formatPrice(contest.prizePool)}
+                    {formatContestAmount(contest.prizePool)}
                   </p>
                   <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-[#B45309]">
                     {currencyLabel(contest.currency ?? "DEMO_USDT")}
@@ -108,9 +112,9 @@ export default function ContestListView({ contests, now, onAction }: Props) {
                 </td>
                 <td className="px-3 py-4">
                   <p className="whitespace-nowrap font-semibold tabular-nums text-[#081C2C]">
-                    {contest.entryFee === 0 ? "Free" : formatPrice(contest.entryFee)}
+                    {isZeroContestAmount(contest.entryFee) ? "Free" : formatContestAmount(contest.entryFee)}
                   </p>
-                  {contest.entryFee > 0 && (
+                  {!isZeroContestAmount(contest.entryFee) && (
                     <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-slate-500">
                       {currencyLabel(contest.currency ?? "DEMO_USDT")}
                     </p>

@@ -59,7 +59,44 @@ export function contestTimeLabel(contest: UnifiedContest, now: number) {
   return contest.status === "SETTLED" ? "Results declared" : "Contest unavailable";
 }
 
-export function formatContestCurrency(amount: number, currency: "DEMO_USDT" | "DEMO_CREDITS") {
-  const formatted = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
-  return `${formatted} ${currency === "DEMO_USDT" ? "Demo USDT" : "Demo credits"}`;
+export function isZeroContestAmount(amount: number | string): boolean {
+  return typeof amount === "number"
+    ? amount === 0
+    : /^0(?:\.0+)?$/.test(amount);
+}
+
+export function formatContestAmount(amount: number | string): string {
+  if (typeof amount === "number") {
+    return new Intl.NumberFormat("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(amount);
+  }
+
+  if (!/^\d+(?:\.\d{1,6})?$/.test(amount)) {
+    return "Unavailable";
+  }
+
+  const [whole, fraction = ""] = amount.split(".");
+
+  const formattedWhole = new Intl.NumberFormat("en-IN").format(
+    BigInt(whole)
+  );
+
+  const formattedFraction = fraction
+    .replace(/0+$/, "")
+    .padEnd(2, "0");
+
+  return `${formattedWhole}.${formattedFraction}`;
+}
+
+export function formatContestCurrency(
+  amount: number | string,
+  currency: "DEMO_USDT"
+) {
+  return `${formatContestAmount(amount)} ${
+    currency === "DEMO_USDT"
+      ? "Demo USDT"
+      : "Currency unavailable"
+  }`;
 }

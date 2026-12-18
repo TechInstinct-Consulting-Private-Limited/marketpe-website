@@ -28,8 +28,8 @@ export type WebContest = {
     provider: string | null;
     observedAt: string | null;
   };
-  entryFee: { amount: number; currency: "DEMO_USDT" | "DEMO_CREDITS" };
-  prizePool: { amount: number; currency: "DEMO_USDT" | "DEMO_CREDITS" };
+  entryFee: { amount: string; currency: "DEMO_USDT" };
+  prizePool: { amount: string; currency: "DEMO_USDT" };
   participation: { players: number; capacity: number; fillPercent: number };
   schedule: { opensAt: string | null; liveAt: string | null; closesAt: string | null };
   prizeDistribution: PrizeDistributionTier[];
@@ -65,6 +65,23 @@ function isString(value: unknown): value is string {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function isUsdtAmount(value: unknown): value is string {
+  if (
+    typeof value !== "string" ||
+    !/^(0|[1-9]\d{0,12})\.\d{6}$/.test(value)
+  ) {
+    return false;
+  }
+
+  const atomic = value.replace(".", "").replace(/^0+/, "") || "0";
+  const maxAtomic = "9223372036854775807";
+
+  return (
+    atomic.length < maxAtomic.length ||
+    (atomic.length === maxAtomic.length && atomic <= maxAtomic)
+  );
 }
 
 function nullableString(value: unknown) {
@@ -105,7 +122,17 @@ function parseContest(value: unknown): WebContest {
     return invalidResponse();
   }
 
-  if (!isString(value.instrument.code) || !isString(value.instrument.name) || !isFiniteNumber(value.entryFee.amount) || !isFiniteNumber(value.prizePool.amount) || !["DEMO_USDT", "DEMO_CREDITS"].includes(String(value.entryFee.currency)) || value.entryFee.currency !== value.prizePool.currency || !isFiniteNumber(value.participation.players) || !isFiniteNumber(value.participation.capacity) || !isFiniteNumber(value.participation.fillPercent)) {
+  if (
+    !isString(value.instrument.code) ||
+    !isString(value.instrument.name) ||
+    !isUsdtAmount(value.entryFee.amount) ||
+    !isUsdtAmount(value.prizePool.amount) ||
+    value.entryFee.currency !== "DEMO_USDT" ||
+    value.prizePool.currency !== "DEMO_USDT" ||
+    !isFiniteNumber(value.participation.players) ||
+    !isFiniteNumber(value.participation.capacity) ||
+    !isFiniteNumber(value.participation.fillPercent)
+  ) {
     return invalidResponse();
   }
 
@@ -135,8 +162,8 @@ function parseContest(value: unknown): WebContest {
       provider: nullableString(value.market.provider),
       observedAt: nullableString(value.market.observedAt),
     },
-    entryFee: { amount: value.entryFee.amount, currency: value.entryFee.currency as "DEMO_USDT" | "DEMO_CREDITS" },
-    prizePool: { amount: value.prizePool.amount, currency: value.prizePool.currency as "DEMO_USDT" | "DEMO_CREDITS" },
+    entryFee: { amount: value.entryFee.amount, currency: value.entryFee.currency },
+    prizePool: { amount: value.prizePool.amount, currency: value.prizePool.currency },
     participation: { players: value.participation.players, capacity: value.participation.capacity, fillPercent: value.participation.fillPercent },
     schedule: { opensAt: nullableString(value.schedule.opensAt), liveAt: nullableString(value.schedule.liveAt), closesAt: nullableString(value.schedule.closesAt) },
     prizeDistribution: parsePrizeDistribution(value.prizeDistribution),

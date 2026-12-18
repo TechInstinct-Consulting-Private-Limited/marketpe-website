@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import Link from "next/link";
 
@@ -20,6 +20,8 @@ import {
   ArrowUpRight,
   GraduationCap,
   LockKeyhole,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -68,6 +70,13 @@ export default function ProtectedLayout({
   const pathname = usePathname();
   const router = useRouter();
 
+  const [accountMenuOpen, setAccountMenuOpen] =
+  useState(false);
+
+const isContestDetailsPage = pathname.startsWith(
+  `${routes.dashboardContests}/`
+);
+
   const { user, logout } = useAuth();
 
   const {
@@ -106,7 +115,72 @@ const handleLogout = async () => {
 
         {/* Account Sidebar */}
 
-        <aside className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<aside
+  className={`min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm ${
+    isContestDetailsPage
+      ? "p-3 lg:p-4"
+      : "p-4"
+  }`}
+>
+
+  {isContestDetailsPage && (
+    <button
+      type="button"
+      aria-expanded={accountMenuOpen}
+      aria-controls="contest-account-navigation"
+      onClick={() =>
+        setAccountMenuOpen((previous) => !previous)
+      }
+className="flex w-full items-center justify-between gap-3 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 lg:hidden"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+
+        <div
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
+          style={{
+            backgroundColor: theme.background,
+            color: theme.color,
+          }}
+        >
+          {avatarInitials}
+        </div>
+
+        <div className="min-w-0">
+          <p className="truncate text-xs font-bold text-[#081C2C]">
+            My Account
+          </p>
+
+          <p className="mt-0.5 text-[10px] text-slate-500">
+            Account navigation
+          </p>
+        </div>
+
+      </div>
+
+      {accountMenuOpen ? (
+        <ChevronUp
+          size={19}
+          className="shrink-0 text-slate-500"
+        />
+      ) : (
+        <ChevronDown
+          size={19}
+          className="shrink-0 text-slate-500"
+        />
+      )}
+    </button>
+  )}
+
+  <div
+    id="contest-account-navigation"
+    className={
+      isContestDetailsPage
+        ? accountMenuOpen
+          ? "mt-4 border-t border-slate-100 pt-4 lg:mt-0 lg:border-0 lg:pt-0"
+          : "hidden lg:block"
+        : ""
+    }
+  >
 
           {/* User Information */}
 
@@ -236,9 +310,13 @@ const handleLogout = async () => {
               Logout
             </button>
 
-          </div>
+                    </div>
+
+        </div>
 
         </aside>
+
+
 
         {/* Protected Page Content */}
 

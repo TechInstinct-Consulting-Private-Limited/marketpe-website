@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import { BackendApiError } from "./backend-api";
@@ -15,6 +16,8 @@ export type DashboardStatus =
 export const CONTEST_PUBLIC_ID_PATTERN =
   /^[a-z0-9][a-z0-9-]{2,79}$/i;
 
+const PRACTICE_CURRENCY = "DEMO_USDT";
+
 function getBackendUrl(): string {
   const url = process.env.MARKETPE_BACKEND_URL;
 
@@ -29,25 +32,53 @@ function getBackendUrl(): string {
   return url.replace(/\/+$/, "");
 }
 
-export async function backendDashboardGet<T>(
-  status: DashboardStatus
+function isRecord(
+  value: unknown
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function isPracticeContest(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    value.mode === "practice" &&
+    isRecord(value.entryFee) &&
+    isRecord(value.prizePool) &&
+    value.entryFee.currency === PRACTICE_CURRENCY &&
+    value.prizePool.currency === PRACTICE_CURRENCY &&
+    typeof value.entryFee.amount === "string" &&
+    typeof value.prizePool.amount === "string"
+  );
+}
+
+function invalidBackendResponse(): never {
+  throw new BackendApiError(
+    502,
+    "INVALID_BACKEND_RESPONSE",
+    "Unexpected backend contest response."
+  );
+}
+
+async function requestDashboard<T>(
+  path: string
 ): Promise<T> {
-  if (!DASHBOARD_STATUSES.includes(status)) {
-    throw new BackendApiError(
-      400,
-      "INVALID_CONTEST_FILTER",
-      "Invalid contest filter."
-    );
-  }
+  const backendUrl = getBackendUrl();
 
   let response: Response;
 
   try {
     response = await fetch(
-      `${getBackendUrl()}/api/dashboard?status=${status}`,
+      `${backendUrl}${path}`,
       {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+        },
         cache: "no-store",
+        redirect: "error",
         signal: AbortSignal.timeout(10000),
       }
     );
@@ -67,28 +98,58 @@ export async function backendDashboardGet<T>(
     );
   }
 
-  let result: { success?: boolean } & T;
+  let result: unknown;
 
   try {
     result = await response.json();
   } catch {
-    throw new BackendApiError(
-      502,
-      "INVALID_BACKEND_RESPONSE",
-      "Invalid backend response."
-    );
+    invalidBackendResponse();
   }
 
-  if (!result || result.success !== true) {
-    throw new BackendApiError(
-      502,
-      "INVALID_BACKEND_RESPONSE",
-      "Unexpected backend response."
-    );
+  if (
+    !isRecord(result) ||
+    result.success !== true
+  ) {
+    invalidBackendResponse();
   }
 
-  return result;
+  return result as T;
 }
+
+
+export async function backendPublicContestsGet<T>(
+  status: DashboardStatus
+): Promise<T> {
+  if (!DASHBOARD_STATUSES.includes(status)) {
+    throw new BackendApiError(
+      400,
+      "INVALID_CONTEST_FILTER",
+      "Invalid contest filter."
+    );
+  }
+
+  const searchParams = new URLSearchParams({
+    status,
+    page: "1",
+    pageSize: "20",
+  });
+
+  const result = await requestDashboard<unknown>(
+    `/api/web/v1/public/contests?${searchParams.toString()}`
+  );
+
+  if (
+    !isRecord(result) ||
+    !isRecord(result.data) ||
+    !Array.isArray(result.data.contests) ||
+    !result.data.contests.every(isPracticeContest)
+  ) {
+    invalidBackendResponse();
+  }
+
+  return result.data as T;
+}
+
 
 export async function backendDashboardContestGet<T>(
   publicId: string
@@ -101,52 +162,21 @@ export async function backendDashboardContestGet<T>(
     );
   }
 
-  let response: Response;
+  const searchParams = new URLSearchParams({
+    currency: PRACTICE_CURRENCY,
+  });
 
-  try {
-    response = await fetch(
-      `${getBackendUrl()}/api/dashboard/contests/${encodeURIComponent(publicId)}`,
-      {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-      }
-    );
-  } catch {
-    throw new BackendApiError(
-      503,
-      "BACKEND_UNAVAILABLE",
-      "Backend service is currently unavailable."
-    );
+  const result = await requestDashboard<unknown>(
+    `/api/dashboard/contests/${encodeURIComponent(publicId)}?${searchParams.toString()}`
+  );
+
+  if (
+    !isRecord(result) ||
+    result.environment !== "demo" ||
+    !isPracticeContest(result.contest)
+  ) {
+    invalidBackendResponse();
   }
 
-  if (!response.ok) {
-    throw new BackendApiError(
-      response.status,
-      "BACKEND_REQUEST_FAILED",
-      "Backend request failed."
-    );
-  }
-
-  let result: { success?: boolean } & T;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new BackendApiError(
-      502,
-      "INVALID_BACKEND_RESPONSE",
-      "Invalid backend response."
-    );
-  }
-
-  if (!result || result.success !== true) {
-    throw new BackendApiError(
-      502,
-      "INVALID_BACKEND_RESPONSE",
-      "Unexpected backend response."
-    );
-  }
-
-  return result;
+  return result as T;
 }

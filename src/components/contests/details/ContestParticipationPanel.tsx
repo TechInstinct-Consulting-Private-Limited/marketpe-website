@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { routes } from "@/config/routes";
+import { formatContestAmount } from "@/lib/contest-presentation";
 
 import ContestMobileActionBar from "./ContestMobileActionBar";
 
@@ -32,11 +33,7 @@ interface ContestParticipationPanelProps {
     showMobileActionBar?: boolean;
 }
 
-const formatAmount = (value: string) =>
-    new Intl.NumberFormat("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+const formatAmount = (value: string) => formatContestAmount(value);
 
 const formatPrediction = (value: string | null) =>
     value === null
@@ -143,6 +140,11 @@ export default function ContestParticipationPanel({
     showMobileActionBar = true,
 }: ContestParticipationPanelProps) {
     const entry = contest.participation ?? null;
+
+    const isDeclared =
+        contest.status === "SETTLED" || contest.status === "CANCELLED";
+
+    const isWinner = entry?.status === "WON";
 
     const hasJoined = entry !== null;
 
@@ -432,6 +434,52 @@ export default function ContestParticipationPanel({
 
                 </div>
 
+            )}
+
+            {entry && isDeclared && (
+                <div className={`space-y-3 rounded-xl border p-4 ${
+                    entry.status === "WON"
+                        ? "border-amber-200 bg-amber-50"
+                        : entry.status === "CANCELLED"
+                          ? "border-blue-200 bg-blue-50"
+                          : "border-rose-200 bg-rose-50"
+                }`}>
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-bold text-slate-800">
+                            {entry.status === "WON"
+                                ? "Contest Result · You Won"
+                                : entry.status === "CANCELLED"
+                                  ? "Contest Cancelled · Entry Refunded"
+                                  : "Contest Result · Not this time"}
+                        </p>
+                        {entry.rank !== null && (
+                            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-700">
+                                Rank #{entry.rank}
+                            </span>
+                        )}
+                    </div>
+                    {contest.settlement.value !== null && (
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                            <span className="text-slate-600">Verified value</span>
+                            <span className="font-bold tabular-nums text-slate-900">
+                                {formatPrediction(contest.settlement.value)}
+                            </span>
+                        </div>
+                    )}
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="text-slate-600">
+                            {isWinner ? "Reward credited" : entry.status === "CANCELLED" ? "Entry refunded" : "Reward"}
+                        </span>
+                        <span className={`font-bold tabular-nums ${isWinner ? "text-emerald-700" : "text-slate-800"}`}>
+                            {formatAmount(entry.status === "CANCELLED" ? contest.entryFee : entry.reward)} {contest.currency}
+                        </span>
+                    </div>
+                    {contest.settlement.source && (
+                        <p className="text-[11px] text-slate-600">
+                            Verified source: {contest.settlement.source}
+                        </p>
+                    )}
+                </div>
             )}
 
             {/* Entry Fee and Max Win */}

@@ -13,10 +13,16 @@ import type { ContestDetailsData } from "./contest-details.types";
 
 interface ContestDetailsViewProps {
     contest: ContestDetailsData;
+    onJoin?: (prediction: string) => Promise<boolean>;
+    joining?: boolean;
+    joinError?: string;
 }
 
 export default function ContestDetailsView({
     contest,
+    onJoin,
+    joining = false,
+    joinError = "",
 }: ContestDetailsViewProps) {
     const [joinModalOpen, setJoinModalOpen] =
         useState(false);
@@ -89,6 +95,9 @@ export default function ContestDetailsView({
             <JoinContestModal
                 contest={contest}
                 open={joinModalOpen}
+                onSubmit={onJoin}
+                submitting={joining}
+                error={joinError}
                 onClose={() =>
                     setJoinModalOpen(false)
                 }

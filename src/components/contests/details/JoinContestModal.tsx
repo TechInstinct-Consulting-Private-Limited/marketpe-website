@@ -19,11 +19,16 @@ import type { ContestDetailsData } from "./contest-details.types";
 interface JoinContestModalProps {
     contest: ContestDetailsData;
     open: boolean;
+    onSubmit?: (prediction: string) => Promise<boolean>;
+    submitting?: boolean;
+    error?: string;
     onClose: () => void;
 }
 
-const formatAmount = (value: number | string) =>
-    new Intl.NumberFormat("en-IN", {
+const formatAmount = (value: number | string | null) =>
+    value === null || !Number.isFinite(Number(value))
+        ? "Unavailable"
+        : new Intl.NumberFormat("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(Number(value));
@@ -31,6 +36,9 @@ const formatAmount = (value: number | string) =>
 export default function JoinContestModal({
     contest,
     open,
+    onSubmit,
+    submitting = false,
+    error = "",
     onClose,
 }: JoinContestModalProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -132,7 +140,7 @@ export default function JoinContestModal({
         onClose();
     }
 
-    function handleConfirm(
+    async function handleConfirm(
         event: React.FormEvent<HTMLFormElement>,
     ) {
         event.preventDefault();
@@ -141,9 +149,11 @@ export default function JoinContestModal({
             return;
         }
 
-        // UI preview only.
-        // Actual submission will be integrated with
-        // the existing Practice contest API.
+        if (onSubmit) {
+            const joined = await onSubmit(prediction);
+            if (joined) handleClose();
+            return;
+        }
 
         setConfirmed(true);
     }
@@ -373,9 +383,7 @@ export default function JoinContestModal({
                                     type="button"
                                     onClick={() => {
                                         setPrediction(
-                                            String(
-                                                contest.market.currentPrice,
-                                            ),
+                                            contest.market.currentPrice ?? "",
                                         );
                                     }}
                                     className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#00865D] hover:bg-emerald-100"
@@ -493,6 +501,12 @@ export default function JoinContestModal({
 
                         )}
 
+                        {error && (
+                            <p role="alert" className="text-xs font-medium text-rose-600">
+                                {error}
+                            </p>
+                        )}
+
                         {/* Confirmation Checkbox */}
 
                         <label className="flex cursor-pointer items-start gap-2.5">
@@ -517,12 +531,12 @@ export default function JoinContestModal({
 
                         <button
                             type="submit"
-                            disabled={!canConfirm}
+                            disabled={!canConfirm || submitting}
                             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#00865D] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#006F4D] disabled:cursor-not-allowed disabled:bg-slate-300"
                         >
                             <CheckCircle2 size={19} />
 
-                            Confirm Entry
+                            {submitting ? "Confirming…" : "Confirm Entry"}
                         </button>
 
                         {/* Practice Disclaimer */}

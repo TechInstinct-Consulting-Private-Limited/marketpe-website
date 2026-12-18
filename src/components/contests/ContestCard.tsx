@@ -30,6 +30,11 @@ import type {
   UnifiedContest,
 } from "@/types/contest";
 
+import {
+  formatContestAmount,
+  isZeroContestAmount,
+} from "@/lib/contest-presentation";
+
 interface ContestCardProps {
   contest: UnifiedContest;
   onAction: (contest: UnifiedContest) => void;
@@ -37,7 +42,7 @@ interface ContestCardProps {
   actionDisabled?: boolean;
 }
 
-const formatAmount = (amount: number) =>
+const formatMarketAmount = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -64,10 +69,7 @@ export default function ContestCard({
   const mode =
     PARTICIPATION_MODES[contest.mode];
 
-  const currencyLabel =
-    contest.currency === "DEMO_CREDITS"
-      ? "Demo credits"
-      : mode.displayCurrency;
+  const currencyLabel = mode.displayCurrency;
 
   const InstrumentIcon = instrument.icon;
   const TypeIcon = type.icon;
@@ -244,7 +246,7 @@ export default function ContestCard({
             <p className="mt-1 break-words text-xl font-bold tabular-nums tracking-tight text-[#081C2C]">
               {contest.market.currentPrice === null
                 ? "Unavailable"
-                : formatAmount(
+                : formatMarketAmount(
                     contest.market.currentPrice
                   )}
             </p>
@@ -320,7 +322,7 @@ export default function ContestCard({
             </div>
 
             <p className="mt-2 break-words text-lg font-bold tabular-nums text-[#92400E]">
-              {formatAmount(contest.prizePool)}
+              {formatContestAmount(contest.prizePool)}
             </p>
 
             <p className="mt-0.5 text-[10px] font-medium text-[#B45309]">
@@ -343,12 +345,12 @@ export default function ContestCard({
             </div>
 
             <p className="mt-2 break-words text-lg font-bold tabular-nums text-[#081C2C]">
-              {contest.entryFee === 0
+              {isZeroContestAmount(contest.entryFee)
                 ? "Free"
-                : formatAmount(contest.entryFee)}
+                : formatContestAmount(contest.entryFee)}
             </p>
 
-            {contest.entryFee > 0 && (
+            {!isZeroContestAmount(contest.entryFee) && (
               <p className="mt-0.5 text-[10px] font-medium text-slate-500">
                 {currencyLabel}
               </p>

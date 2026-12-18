@@ -1,10 +1,7 @@
 
 import type { Metadata } from "next";
 
-import { Wallet } from "lucide-react";
-
-import PagePlaceholder from
-  "@/components/common/PagePlaceholder";
+import PracticeWalletPage from "@/components/wallet/PracticeWalletPage";
 
 export const metadata: Metadata = {
   title: "My Wallet",
@@ -15,12 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function WalletPage() {
-  return (
-    <PagePlaceholder
-      title="My Wallet"
-      description="View your wallet information and transaction activity."
-      icon={Wallet}
-      phase="Phase 19 - Wallet Management"
-    />
-  );
+  return <PracticeWalletPage />;
 }

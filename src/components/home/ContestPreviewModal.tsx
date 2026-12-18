@@ -17,6 +17,10 @@ import {
 import { instrumentConfig } from "@/config/dashboard";
 
 import type { UnifiedContest } from "@/types/contest";
+import {
+  formatContestCurrency,
+  isZeroContestAmount,
+} from "@/lib/contest-presentation";
 
 interface ContestPreviewModalProps {
   contest: UnifiedContest | null;
@@ -28,15 +32,6 @@ const formatPrice = (price: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(price);
-
-const formatContestCurrency = (
-  amount: number,
-  contest: UnifiedContest
-) => `${formatPrice(amount)} ${
-  contest.currency === "DEMO_CREDITS"
-    ? "Demo credits"
-    : "Demo USDT"
-}`;
 
 export default function ContestPreviewModal({
   contest,
@@ -183,7 +178,10 @@ export default function ContestPreviewModal({
               </div>
 
               <p className="mt-2 break-words text-sm font-bold text-[#92400E]">
-                {formatContestCurrency(contest.prizePool, contest)}
+                {formatContestCurrency(
+                  contest.prizePool,
+                  contest.currency ?? "DEMO_USDT"
+                )}
               </p>
 
             </div>
@@ -196,9 +194,12 @@ export default function ContestPreviewModal({
               </div>
 
               <p className="mt-2 break-words text-sm font-bold">
-                {contest.entryFee === 0
+                {isZeroContestAmount(contest.entryFee)
                   ? "Free"
-                  : formatContestCurrency(contest.entryFee, contest)}
+                  : formatContestCurrency(
+                      contest.entryFee,
+                      contest.currency ?? "DEMO_USDT"
+                    )}
               </p>
 
             </div>
