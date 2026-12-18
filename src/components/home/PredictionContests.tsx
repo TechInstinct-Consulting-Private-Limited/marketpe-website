@@ -100,7 +100,9 @@ export default function PredictionContests({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isStale, setIsStale] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  // Time is intentionally initialized after hydration. Next.js prerenders this
+  // Client Component, so reading the wall clock during render is unstable.
+  const [now, setNow] = useState<number | null>(null);
   const requestRef = useRef<AbortController | null>(null);
 
   const loadContests = useCallback(async () => {
@@ -145,11 +147,19 @@ export default function PredictionContests({
   }, [loadContests]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const timer = window.setInterval(updateNow, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const timeLabels = useMemo(() => new Map(contests.map((contest) => [contest.id, contestTimeLabel(contest, now)])), [contests, now]);
+  const timeLabels = useMemo(
+    () => new Map(contests.map((contest) => [
+      contest.id,
+      now === null ? "Loading schedule…" : contestTimeLabel(contest, now),
+    ])),
+    [contests, now]
+  );
   const displayedContests = useMemo(() => {
     if (variant !== "featured") return contests;
 
