@@ -18,11 +18,17 @@ type ProtectedEndpoint =
     | "kyc/aadhaar/status"
     | "kyc/digilocker/initiate"
     | `kyc/digilocker/${string}/status`
-    | `kyc/digilocker/session/${string}/status`;
+    | `kyc/digilocker/session/${string}/status`
+    | "contests"
+    | "contests/mine"
+    | `contests/${string}`
+    | "wallet/practice"
+    | "wallet/practice/transactions";
 
 type ProtectedRequestOptions = {
     method?: "GET" | "POST";
     payload?: Record<string, unknown>;
+  searchParams?: URLSearchParams;
 };
 
 const SAFE_ERRORS: Record<string, string> = {
@@ -34,6 +40,14 @@ const SAFE_ERRORS: Record<string, string> = {
     KYC_NOT_FOUND: "Verification was not found.",
     KYC_CONFLICT: "Unable to start or update verification.",
     RATE_LIMITED: "Too many requests. Please try again later.",
+    CONTEST_NOT_FOUND: "Contest was not found.",
+    INVALID_PREDICTION: "Please enter a valid prediction.",
+    CONTEST_NOT_OPEN: "This contest is not open for entry.",
+    ENTRY_DEADLINE_PASSED: "The entry deadline has passed.",
+    CONTEST_FULL: "This contest is full.",
+    ALREADY_JOINED: "You have already joined this contest.",
+    INSUFFICIENT_BALANCE: "Insufficient Practice balance.",
+    JOIN_RATE_LIMITED: "Too many join attempts. Please try again shortly.",
     FEATURE_DISABLED: "This service is currently unavailable.",
     SERVICE_UNAVAILABLE: "This service is currently unavailable.",
 };
@@ -50,12 +64,22 @@ function isAllowedEndpoint(
         return true;
     }
 
-    const match = endpoint.match(
+    if (
+        endpoint === "contests" ||
+        endpoint === "contests/mine" ||
+        endpoint === "wallet/practice" ||
+        endpoint === "wallet/practice/transactions"
+    ) {
+        return true;
+    }
+
+    const kycMatch = endpoint.match(
         /^kyc\/digilocker\/(?:session\/)?([^/]+)\/status$/
     );
 
     return Boolean(
-        match && UUID_PATTERN.test(match[1])
+        (kycMatch && UUID_PATTERN.test(kycMatch[1])) ||
+        /^contests\/[a-z0-9][a-z0-9-]{2,79}(?:\/(?:participation|join))?$/i.test(endpoint)
     );
 }
 
@@ -74,11 +98,13 @@ export async function backendProtectedRequest(
 
         const method = options.method ?? "GET";
 
+        const isMutationEndpoint =
+            endpoint === "kyc/digilocker/initiate" ||
+            /^contests\/[a-z0-9][a-z0-9-]{2,79}\/join$/i.test(endpoint);
+
         if (
-            (endpoint === "kyc/digilocker/initiate" &&
-                method !== "POST") ||
-            (endpoint !== "kyc/digilocker/initiate" &&
-                method !== "GET")
+            (isMutationEndpoint && method !== "POST") ||
+            (!isMutationEndpoint && method !== "GET")
         ) {
             return authError(
                 405,
@@ -123,6 +149,10 @@ export async function backendProtectedRequest(
         const url = new URL(
             `${baseUrl.replace(/\/+$/, "")}/api/web/v1/${endpoint}`
         );
+
+        if (options.searchParams) {
+            url.search = options.searchParams.toString();
+        }
 
         const isLocal =
             url.hostname === "localhost" ||

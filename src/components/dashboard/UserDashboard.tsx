@@ -236,9 +236,7 @@ export default function UserDashboard() {
             onTabChange={setActiveTab}
           />
 
-          <UpcomingContests
-            contests={dashboardData.upcomingContests}
-          />
+          <UpcomingContests />
 
         </div>
       )}

@@ -1,10 +1,7 @@
 
 import type { Metadata } from "next";
 
-import { Trophy } from "lucide-react";
-
-import PagePlaceholder from
-  "@/components/common/PagePlaceholder";
+import PracticeMyContests from "@/components/contests/PracticeMyContests";
 
 export const metadata: Metadata = {
   title: "My Contests",
@@ -15,12 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function MyContestsPage() {
-  return (
-    <PagePlaceholder
-      title="My Contests"
-      description="Track your upcoming, active and completed contests."
-      icon={Trophy}
-      phase="Phase 17 - My Contests"
-    />
-  );
+  return <PracticeMyContests />;
 }

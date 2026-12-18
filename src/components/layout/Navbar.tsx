@@ -73,11 +73,18 @@ export default function Navbar() {
     mobileMenu.open &&
     mobileMenu.pathname === pathname;
 
-  const navigation = mainNavigation.filter(
-    (item) =>
-      !item.requiresAuth ||
-      isAuthenticated
-  );
+  const navigation = mainNavigation
+    .filter(
+      (item) =>
+        !item.requiresAuth ||
+        isAuthenticated
+    )
+    .map((item) => ({
+      ...item,
+      href: isAuthenticated
+        ? item.authenticatedHref ?? item.href
+        : item.href,
+    }));
 
   const closeMobileMenu = () => {
     setMobileMenu({

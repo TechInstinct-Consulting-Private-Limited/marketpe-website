@@ -19,6 +19,9 @@ export const routes = {
   profile: "/profile",
   myContests: "/my-contests",
   wallet: "/wallet",
+  dashboardContests: "/dashboard/contests",
+  dashboardContest: (publicId: string) =>
+    `/dashboard/contests/${encodeURIComponent(publicId)}`,
 
   onboarding: "/onboarding",
   digilockerCallback: "/kyc/digilocker/callback",
@@ -30,6 +33,7 @@ export const protectedRoutes = [
     routes.profile,
     routes.myContests,
     routes.wallet,
+    routes.dashboardContests,
     routes.onboarding,
     routes.digilockerCallback,
 ] as const;
@@ -42,6 +46,16 @@ export const authRoutes = [
 export function isProtectedRoute(
   pathname: string
 ): boolean {
+  if (
+    pathname.startsWith(`${routes.dashboardContests}/`)
+  ) {
+    const publicId = pathname.slice(
+      routes.dashboardContests.length + 1
+    );
+
+    return /^[a-z0-9][a-z0-9-]{2,79}$/i.test(publicId);
+  }
+
   return protectedRoutes.some(
     (route) =>
       pathname === route ||

@@ -7,7 +7,8 @@ export type ContestType =
   | "ONE_HOUR"
   | "MIDDAY"
   | "CLOSING"
-  | "NEXT_DAY_CLOSE";
+  | "NEXT_DAY_CLOSE"
+  | "CUSTOM";
 
 export type ContestLifecycleStatus =
   | "DRAFT"
@@ -15,6 +16,7 @@ export type ContestLifecycleStatus =
   | "OPEN"
   | "LIVE"
   | "CLOSED"
+  | "SETTLED"
   | "CANCELLED";
 
 export type MyContestStatus =
@@ -35,6 +37,9 @@ export interface ContestMarketData {
   currentPrice: number | null;
   changePercent: number | null;
   chartData: number[];
+  provider?: string | null;
+  observedAt?: string | null;
+  stale?: boolean;
 }
 
 export interface UnifiedContest {
@@ -48,8 +53,8 @@ export interface UnifiedContest {
 
   market: ContestMarketData;
 
-  entryFee: number;
-  prizePool: number;
+  entryFee: number | string;
+  prizePool: number | string;
 
   participants: number;
   capacity: number;
@@ -57,6 +62,9 @@ export interface UnifiedContest {
   opensAt: string;
   startsAt: string;
   endsAt: string;
+  liveAt?: string | null;
+  currency?: "DEMO_USDT";
+  fillPercent?: number;
 }
 
 export interface UnifiedMyContest {

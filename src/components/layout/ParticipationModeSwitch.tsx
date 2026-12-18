@@ -61,12 +61,15 @@ export default function ParticipationModeSwitch({
       {modeOptions.map((option) => {
         const Icon = option.icon;
         const active = mode === option.id;
+        const unavailable = option.id === "real";
 
         return (
           <button
             key={option.id}
             type="button"
             aria-pressed={active}
+            disabled={unavailable}
+            title={unavailable ? "Real Mode is coming soon" : undefined}
             onClick={() =>
               handleModeChange(option.id)
             }
@@ -75,13 +78,16 @@ export default function ParticipationModeSwitch({
             } ${
               active
                 ? option.activeClass
-                : "text-slate-500 hover:bg-white hover:text-slate-700"
+                : unavailable
+                  ? "cursor-not-allowed text-slate-400"
+                  : "text-slate-500 hover:bg-white hover:text-slate-700"
             }`}
           >
             <Icon size={16} strokeWidth={2} />
 
             <span>
               {option.label}
+              {unavailable && " · Coming Soon"}
               {isMobile ? " Mode" : ""}
             </span>
           </button>

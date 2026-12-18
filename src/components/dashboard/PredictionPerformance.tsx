@@ -84,7 +84,7 @@ export default function PredictionPerformance({
             title="No predictions yet"
             description="Join your first contest to start tracking your prediction performance."
             actionLabel="Explore Contests"
-            actionHref={routes.contests}
+            actionHref={routes.dashboardContests}
           />
         </div>
       ) : (

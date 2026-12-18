@@ -184,7 +184,7 @@ export default function DashboardMyContests({
                   : "Your completed contest results will appear here."
               }
               actionLabel="Explore Contests"
-              actionHref={routes.contests}
+              actionHref={routes.dashboardContests}
             />
           )}
 

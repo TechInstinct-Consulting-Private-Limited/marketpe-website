@@ -1,0 +1,78 @@
+export type ContestMode = "practice" | "real";
+
+export type ContestTab = "prizes" | "rules" | "board";
+
+export type ContestStatus =
+    | "SOON"
+    | "OPEN"
+    | "LIVE"
+    | "CLOSED"
+    | "SETTLED"
+    | "CANCELLED"
+    | "DRAFT";
+
+export interface ContestPrizeTier {
+    rank: string;
+    percentage: string;
+    amount: string;
+}
+
+export interface ContestEntryDetails {
+    status: string;
+    predictionValue: string | null;
+    joinedAt: string;
+    settledAt: string | null;
+    rank: number | null;
+    reward: string;
+}
+
+export interface ContestDetailsData {
+    publicId: string;
+    mode: ContestMode;
+    status: ContestStatus;
+
+    instrument: {
+        name: string;
+        code: string;
+        exchange: string;
+    };
+
+    contestType: string;
+    question: string;
+
+    market: {
+        currentPrice: string | null;
+        changePercent: number;
+        observedAt: string;
+        history: number[];
+    };
+
+    prizePool: string;
+    entryFee: string;
+    maxWin: string;
+    currency: string;
+
+    players: number;
+    capacity: number;
+
+    schedule: {
+        opensAt: string;
+        locksAt: string;
+        targetAt: string;
+    };
+
+    wallet: {
+        available: string;
+        reserved: string;
+    };
+
+    prizes: ContestPrizeTier[];
+
+    settlement: {
+        value: string | null;
+        source: string | null;
+        declaredAt: string | null;
+    };
+
+    participation?: ContestEntryDetails | null;
+}

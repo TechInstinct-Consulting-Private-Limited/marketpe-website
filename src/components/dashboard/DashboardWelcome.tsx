@@ -126,7 +126,7 @@ export default function DashboardWelcome({
 
         {isPracticeMode ? (
           <Link
-            href={routes.contests}
+            href={routes.dashboardContests}
             className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors ${theme.buttonClass}`}
           >
             Explore Practice Contests

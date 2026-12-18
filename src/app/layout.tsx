@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import {
   Geist,
@@ -46,6 +47,25 @@ export const metadata: Metadata = {
   applicationName: "MarketPe",
 };
 
+function NavbarFallback() {
+  return (
+    <header
+      aria-busy="true"
+      aria-label="Loading navigation"
+      className="sticky top-0 z-50 h-[72px] w-full border-b border-slate-200 bg-white shadow-sm"
+    >
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-3 sm:px-6 lg:px-8">
+        <div className="h-9 w-36 animate-pulse rounded-lg bg-slate-100 motion-reduce:animate-none" />
+
+        <div className="flex items-center gap-3">
+          <div className="hidden h-10 w-24 animate-pulse rounded-lg bg-slate-100 motion-reduce:animate-none sm:block" />
+          <div className="h-10 w-10 animate-pulse rounded-full bg-slate-100 motion-reduce:animate-none" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -60,7 +80,9 @@ export default function RootLayout({
 
           <Preloader />
 
-          <Navbar />
+          <Suspense fallback={<NavbarFallback />}>
+            <Navbar />
+          </Suspense>
 
           <div className="flex-1">
             {children}

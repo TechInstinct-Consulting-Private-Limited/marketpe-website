@@ -77,6 +77,12 @@ export const contestTypeConfig: Record<
     color: "#0891B2",
     background: "#ECFEFF",
   },
+  CUSTOM: {
+    label: "Prediction",
+    icon: CalendarDays,
+    color: "#475569",
+    background: "#F1F5F9",
+  },
 };
 
 export const contestLifecycleConfig: Record<
@@ -120,12 +126,21 @@ export const contestLifecycleConfig: Record<
   },
 
   CLOSED: {
-    label: "Closed",
+    label: "Awaiting Results",
     icon: Timer,
     actionIcon: Eye,
     color: "#64748B",
     background: "#F1F5F9",
     action: "View Details",
+  },
+
+  SETTLED: {
+    label: "Completed",
+    icon: Trophy,
+    actionIcon: Trophy,
+    color: "#2563EB",
+    background: "#EFF6FF",
+    action: "View Results",
   },
 
   CANCELLED: {
@@ -170,4 +185,3 @@ export const myContestStatusConfig: Record<
   },
 };
 
- 

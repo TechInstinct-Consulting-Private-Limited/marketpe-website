@@ -30,13 +30,19 @@ import type {
   UnifiedContest,
 } from "@/types/contest";
 
+import {
+  formatContestAmount,
+  isZeroContestAmount,
+} from "@/lib/contest-presentation";
+
 interface ContestCardProps {
   contest: UnifiedContest;
   onAction: (contest: UnifiedContest) => void;
   timeLabel?: string;
+  actionDisabled?: boolean;
 }
 
-const formatAmount = (amount: number) =>
+const formatMarketAmount = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -46,11 +52,13 @@ export default function ContestCard({
   contest,
   onAction,
   timeLabel,
+  actionDisabled = false,
 }: ContestCardProps) {
   const reduceMotion = useReducedMotion();
 
   const instrument =
-    instrumentConfig[contest.market.instrument];
+    instrumentConfig[contest.market.instrument] ??
+    instrumentConfig.nifty;
 
   const type =
     contestTypeConfig[contest.type];
@@ -60,6 +68,8 @@ export default function ContestCard({
 
   const mode =
     PARTICIPATION_MODES[contest.mode];
+
+  const currencyLabel = mode.displayCurrency;
 
   const InstrumentIcon = instrument.icon;
   const TypeIcon = type.icon;
@@ -97,6 +107,7 @@ export default function ContestCard({
   const isRealMode = contest.mode === "real";
 
   const isDisabled =
+    actionDisabled ||
     isRealMode ||
     contest.status === "DRAFT" ||
     (contest.status === "OPEN" && isFull);
@@ -234,8 +245,8 @@ export default function ContestCard({
 
             <p className="mt-1 break-words text-xl font-bold tabular-nums tracking-tight text-[#081C2C]">
               {contest.market.currentPrice === null
-                ? "--"
-                : formatAmount(
+                ? "Unavailable"
+                : formatMarketAmount(
                     contest.market.currentPrice
                   )}
             </p>
@@ -250,6 +261,12 @@ export default function ContestCard({
                 {isPositive ? "+" : ""}
                 {change.toFixed(2)}%
               </div>
+            )}
+
+            {contest.market.stale && (
+              <p className="mt-1 text-[10px] font-medium text-amber-700">
+                Last verified market snapshot
+              </p>
             )}
 
           </div>
@@ -283,7 +300,7 @@ export default function ContestCard({
 
         {/* Contest Question */}
 
-        <p className="mt-3 text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
+        <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
           {contest.question}
         </p>
 
@@ -305,11 +322,11 @@ export default function ContestCard({
             </div>
 
             <p className="mt-2 break-words text-lg font-bold tabular-nums text-[#92400E]">
-              {formatAmount(contest.prizePool)}
+              {formatContestAmount(contest.prizePool)}
             </p>
 
             <p className="mt-0.5 text-[10px] font-medium text-[#B45309]">
-              {mode.displayCurrency}
+              {currencyLabel}
             </p>
 
           </div>
@@ -328,14 +345,14 @@ export default function ContestCard({
             </div>
 
             <p className="mt-2 break-words text-lg font-bold tabular-nums text-[#081C2C]">
-              {contest.entryFee === 0
+              {isZeroContestAmount(contest.entryFee)
                 ? "Free"
-                : formatAmount(contest.entryFee)}
+                : formatContestAmount(contest.entryFee)}
             </p>
 
-            {contest.entryFee > 0 && (
+            {!isZeroContestAmount(contest.entryFee) && (
               <p className="mt-0.5 text-[10px] font-medium text-slate-500">
-                {mode.displayCurrency}
+                {currencyLabel}
               </p>
             )}
 
