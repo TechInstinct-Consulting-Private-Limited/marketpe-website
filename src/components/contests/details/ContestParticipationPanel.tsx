@@ -249,23 +249,32 @@ export default function ContestParticipationPanel({
             };
         }
 
-        if (contest.status === "CLOSED") {
+            if (contest.status === "LIVE") {
+            return {
+                label: "Contest In Progress",
+                icon: Clock3,
+                style: "bg-blue-50 text-blue-700",
+                disabled: true,
+            };
+            }
+
+            if (contest.status === "CLOSED") {
             return {
                 label: "Awaiting Results",
                 icon: Clock3,
                 style: "bg-slate-100 text-slate-600",
                 disabled: true,
             };
-        }
+            }
 
-        if (contest.status === "LIVE" || deadlinePassed) {
+            if (deadlinePassed) {
             return {
                 label: "Prediction Locked",
                 icon: LockKeyhole,
                 style: "bg-blue-50 text-blue-700",
                 disabled: true,
             };
-        }
+            }
 
         if (hasJoined) {
             return {

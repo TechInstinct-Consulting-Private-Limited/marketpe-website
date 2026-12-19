@@ -33,7 +33,7 @@ function toDetails(contest: WebContest, participation: ContestParticipation): Co
     market: { currentPrice: formatDecimal(contest.market.currentPrice), changePercent: contest.market.changePercent ?? 0, observedAt: contest.market.observedAt ?? new Date(0).toISOString(), history: [] },
     prizePool: contest.prizePool.amount, entryFee: contest.entryFee.amount, maxWin: max, currency: "Demo USDT",
     players: participation.capacity.players, capacity: participation.capacity.capacity,
-    schedule: { opensAt: contest.schedule.opensAt ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(), locksAt: participation.deadline ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(), targetAt: contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString() },
+    schedule: { opensAt: contest.schedule.opensAt ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(), locksAt: participation.deadline ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(),  targetAt: contest.schedule.closesAt ?? new Date(0).toISOString()},
     wallet: participation.wallet, prizes: prizeTiers(contest),
     settlement: participation.settlement ?? { value: null, source: null, declaredAt: null },
     participation: participation.participation ? {
@@ -60,32 +60,70 @@ export default function ContestDetailFoundation({
   const details = useMemo(() => contest && participation ? toDetails(contest, participation) : null, [contest, participation]);
 
   useEffect(() => {
-    const controller = new AbortController();
+  const controller = new AbortController();
+  let inFlight = false;
 
-    const loadContest = async () => {
-      try {
-        const [nextContest, nextParticipation] = await Promise.all([
+  const loadContest = async () => {
+    if (
+      controller.signal.aborted ||
+      inFlight ||
+      joining
+    ) {
+      return;
+    }
+
+    inFlight = true;
+
+    try {
+      const [nextContest, nextParticipation] =
+        await Promise.all([
           contestApi.get(publicId, controller.signal),
-          practiceApi.getParticipation(publicId, controller.signal),
+          practiceApi.getParticipation(
+            publicId,
+            controller.signal
+          ),
         ]);
 
-        if (!controller.signal.aborted) {
-          setContest(nextContest);
-          setParticipation(nextParticipation);
-        }
-      } catch (caught) {
-        if (!controller.signal.aborted) {
-          setError(caught instanceof Error ? caught.message : "Contest details are currently unavailable.");
-        }
+      if (!controller.signal.aborted) {
+        setContest(nextContest);
+        setParticipation(nextParticipation);
       }
-    };
+    } catch (caught) {
+      if (!controller.signal.aborted) {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Contest details are currently unavailable."
+        );
+      }
+    } finally {
+      inFlight = false;
+    }
+  };
 
+  void loadContest();
+
+  const interval = window.setInterval(() => {
     void loadContest();
-    return () => controller.abort();
-  }, [publicId]);
+  }, 5000);
+
+  const handleFocus = () => {
+    void loadContest();
+  };
+
+  window.addEventListener("focus", handleFocus);
+
+  return () => {
+    controller.abort();
+    window.clearInterval(interval);
+    window.removeEventListener("focus", handleFocus);
+  };
+}, [publicId, joining]);
+
+
 
   const joinContest = useCallback(async (predictionValue: string) => {
-    if (!/^\d{1,12}(?:\.\d{1,4})?$/.test(predictionValue) || /^0(?:\.0+)?$/.test(predictionValue)) {
+    if (!/^\d{1,16}(?:\.\d{1,4})?$/.test(predictionValue) || /^0(?:\.0+)?$/.test(predictionValue)) {
       setError("Enter a positive prediction with up to four decimal places.");
       return false;
     }
