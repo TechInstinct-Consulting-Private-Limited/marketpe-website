@@ -1,209 +1,186 @@
-import {
-    LockKeyhole,
-    Trophy,
-    Users,
-} from "lucide-react";
-
+import { Trophy, Users, LockKeyhole } from "lucide-react";
 import type { ContestDetailsData } from "./contest-details.types";
 
-interface ContestBoardProps {
-    contest: ContestDetailsData;
+function formatAmount(value: string | null) {
+    if (value === null) return "Unavailable";
+
+    if (!/^\d+(?:\.\d+)?$/.test(value)) {
+        return "Unavailable";
+    }
+
+    const [whole, fraction = ""] = value.split(".");
+
+    return `${new Intl.NumberFormat("en-IN").format(
+        BigInt(whole)
+    )}.${fraction.padEnd(2, "0").replace(/(\d{2}\d*?)0+$/, "$1")}`;
 }
 
-const statusConfig = {
-    SOON: {
-        label: "Coming Soon",
-        style: "bg-amber-50 text-amber-700",
-    },
-    OPEN: {
-        label: "Entries Open",
-        style: "bg-emerald-50 text-emerald-700",
-    },
-    LIVE: {
-        label: "Live",
-        style: "bg-blue-50 text-blue-700",
-    },
-    CLOSED: {
-        label: "Awaiting Results",
-        style: "bg-slate-100 text-slate-600",
-    },
-    SETTLED: {
-        label: "Results Declared",
-        style: "bg-violet-50 text-violet-700",
-    },
-    CANCELLED: {
-        label: "Cancelled",
-        style: "bg-rose-50 text-rose-700",
-    },
-    DRAFT: {
-        label: "Not Published",
-        style: "bg-slate-100 text-slate-600",
-    },
-};
-
-const formatAmount = (value: string) =>
-    new Intl.NumberFormat("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+function Metric({
+    label,
+    value,
+}: {
+    label: string;
+    value: string;
+}) {
+    return (
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-xs font-medium text-slate-500">
+                {label}
+            </p>
+            <p className="mt-2 break-words text-lg font-bold tabular-nums text-slate-900">
+                {value}
+            </p>
+        </div>
+    );
+}
 
 export default function ContestBoard({
     contest,
-}: ContestBoardProps) {
-    const status = statusConfig[contest.status];
+}: {
+    contest: ContestDetailsData;
+}) {
+    const settlement = contest.settlement;
+    const isSettled = contest.status === "SETTLED";
+    const isCancelled = contest.status === "CANCELLED";
+
+    const outcome =
+        settlement.outcome === "WINNERS_FOUND"
+            ? "Winners Declared"
+            : settlement.outcome === "NO_ELIGIBLE_WINNERS"
+              ? "No Eligible Winners"
+              : "Results Declared";
+
+    const money = (value: string | null) =>
+        value === null
+            ? "Unavailable"
+            : `${formatAmount(value)} ${contest.currency}`;
 
     return (
         <div className="min-w-0 space-y-5">
 
-            {/* Board Header */}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-
-                <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                        Contest Leaderboard
-                    </h3>
-
-                    <p className="mt-1 text-xs text-slate-500">
-                        Track contest participants and results
-                    </p>
-                </div>
-
-                <span
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[10px] font-semibold ${status.style}`}
-                >
-                    <span className="size-1.5 rounded-full bg-current" />
-
-                    {status.label}
-                </span>
-
+            <div>
+                <h3 className="text-base font-bold text-slate-900">
+                    Contest Overview
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                    Participation and verified settlement information
+                </p>
             </div>
-
-            {/* Board Statistics */}
 
             <div className="grid grid-cols-2 gap-3">
-
-                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
-
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                        <Users size={17} />
-                        Participants
-                    </div>
-
-                    <p className="mt-2 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
-                        {contest.players}
-
-                        <span className="text-sm font-medium text-slate-400">
-                            {" / "}
-                            {contest.capacity}
-                        </span>
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-slate-500">
-                        Contest entries
-                    </p>
-
-                </div>
-
-                <div className="min-w-0 rounded-xl border border-amber-100 bg-amber-50/60 p-3 sm:p-4">
-
-                    <div className="flex items-center gap-2 text-xs font-medium text-amber-700">
-                        <Trophy size={17} />
-                        Prize Pool
-                    </div>
-
-                    <p className="mt-2 break-all text-xl font-bold tabular-nums text-amber-600 sm:text-2xl">
-                        {formatAmount(contest.prizePool)}
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-amber-700">
-                        {contest.currency}
-                    </p>
-
-                </div>
-
-            </div>
-
-            {/* Leaderboard Table */}
-
-            <div className="overflow-hidden rounded-xl border border-slate-200">
-
-                <table className="w-full table-fixed text-left">
-
-                    <thead className="border-b border-slate-200 bg-slate-50">
-
-                        <tr className="text-[10px] font-semibold uppercase text-slate-500 sm:text-xs">
-
-                            <th className="w-[15%] px-2 py-3 text-center">
-                                Rank
-                            </th>
-
-                            <th className="w-[35%] px-2 py-3">
-                                Participant
-                            </th>
-
-                            <th className="w-[25%] px-2 py-3 text-right">
-                                Prediction
-                            </th>
-
-                            <th className="w-[25%] px-2 py-3 text-right">
-                                Reward
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        <tr>
-
-                            <td colSpan={4}>
-
-                                <div className="flex flex-col items-center px-4 py-12 text-center">
-
-                                    <div className="flex size-16 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                                        <Users size={30} />
-                                    </div>
-
-                                    <h4 className="mt-4 text-sm font-bold text-slate-800">
-                                        Leaderboard not available yet
-                                    </h4>
-
-                                    <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-500">
-                                        Participant rankings and rewards
-                                        will appear when contest results
-                                        are available.
-                                    </p>
-
-                                </div>
-
-                            </td>
-
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {/* Privacy Notice */}
-
-            <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
-
-                <LockKeyhole
-                    size={16}
-                    className="mt-0.5 shrink-0 text-slate-500"
+                <Metric
+                    label="Participants"
+                    value={`${contest.players} / ${contest.capacity}`}
                 />
 
-                <p className="text-[11px] leading-relaxed text-slate-500">
-                    Other participants&apos; predictions are not
-                    displayed during the entry period.
-                </p>
-
+                <Metric
+                    label="Prize Pool"
+                    value={money(contest.prizePool)}
+                />
             </div>
 
+            {isSettled ? (
+                <>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+                        <Trophy
+                            size={30}
+                            className="mx-auto text-emerald-700"
+                        />
+
+                        <h4 className="mt-3 font-bold text-emerald-700">
+                            {outcome}
+                        </h4>
+
+                        <p className="mt-3 text-xs text-emerald-700">
+                            Final Market Value
+                        </p>
+
+                        <p className="mt-1 break-all text-3xl font-bold text-emerald-800">
+                            {formatAmount(settlement.value)}
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <Metric
+                            label="Qualified Participants"
+                            value={
+                                settlement.eligiblePlayerCount === null
+                                    ? "Unavailable"
+                                    : String(settlement.eligiblePlayerCount)
+                            }
+                        />
+
+                        <Metric
+                            label="Paid Winners"
+                            value={
+                                settlement.paidWinnerCount === null
+                                    ? "Unavailable"
+                                    : String(settlement.paidWinnerCount)
+                            }
+                        />
+
+                        <Metric
+                            label="Distributed Prize"
+                            value={money(settlement.distributedPrize)}
+                        />
+
+                        <Metric
+                            label="Unallocated Prize"
+                            value={money(settlement.unallocatedPrize)}
+                        />
+                    </div>
+
+                    <Metric
+                        label="Settlement Source"
+                        value={settlement.source ?? "Unavailable"}
+                    />
+
+                    <p className="text-xs text-slate-500">
+                        Individual participant rankings are currently
+                        unavailable.
+                    </p>
+                </>
+            ) : isCancelled ? (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-5">
+                    <h4 className="font-bold text-rose-700">
+                        Contest Cancelled
+                    </h4>
+
+                    <p className="mt-2 text-sm text-rose-600">
+                        {settlement.cancelledReason ===
+                        "INSUFFICIENT_PARTICIPANTS"
+                            ? "Minimum participation requirement was not met."
+                            : "This contest has been cancelled."}
+                    </p>
+                </div>
+            ) : (
+                <div className="rounded-xl border border-slate-200 p-8 text-center">
+                    <Users
+                        size={32}
+                        className="mx-auto text-slate-400"
+                    />
+
+                    <h4 className="mt-3 text-sm font-bold text-slate-800">
+                        Results Not Declared
+                    </h4>
+
+                    <p className="mt-2 text-xs text-slate-500">
+                        Settlement information will be available
+                        after contest completion.
+                    </p>
+                </div>
+            )}
+
+            <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
+                <LockKeyhole
+                    size={16}
+                    className="shrink-0 text-slate-500"
+                />
+
+                <p className="text-xs text-slate-500">
+                    Other participants&apos; predictions are private.
+                </p>
+            </div>
         </div>
     );
 }

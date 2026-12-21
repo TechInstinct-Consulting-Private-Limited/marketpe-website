@@ -1,3 +1,4 @@
+import type { WinnerConfiguration } from "@/lib/contest-api";
 export type ContestMode = "practice" | "real";
 
 export type ContestTab = "prizes" | "rules" | "board";
@@ -13,8 +14,11 @@ export type ContestStatus =
 
 export interface ContestPrizeTier {
     rank: string;
+    startRank: number;
+    endRank: number;
     percentage: string;
     amount: string;
+    perRankAmount: string;
 }
 
 export interface ContestEntryDetails {
@@ -24,6 +28,8 @@ export interface ContestEntryDetails {
     settledAt: string | null;
     rank: number | null;
     reward: string;
+    predictionError: string | null;
+    winnerEligible: boolean | null;
 }
 
 export interface ContestDetailsData {
@@ -49,7 +55,7 @@ export interface ContestDetailsData {
 
     prizePool: string;
     entryFee: string;
-    maxWin: string;
+    firstRankBasePrize: string | null;
     currency: string;
 
     players: number;
@@ -68,10 +74,23 @@ export interface ContestDetailsData {
 
     prizes: ContestPrizeTier[];
 
+    winnerConfiguration: WinnerConfiguration;
+
     settlement: {
         value: string | null;
         source: string | null;
         declaredAt: string | null;
+
+        outcome: string | null;
+
+        eligiblePlayerCount: number | null;
+        paidWinnerCount: number | null;
+
+        distributedPrize: string | null;
+        unallocatedPrize: string | null;
+
+        cancelledAt: string | null;
+        cancelledReason: string | null;
     };
 
     participation?: ContestEntryDetails | null;

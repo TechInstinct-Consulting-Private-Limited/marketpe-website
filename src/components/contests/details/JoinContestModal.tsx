@@ -14,6 +14,13 @@ import {
     X,
 } from "lucide-react";
 
+import { formatContestAmount } from "@/lib/contest-presentation";
+
+import {
+    hasSufficientPracticeBalance,
+    subtractPracticeAmounts,
+} from "@/lib/practice-money";
+
 import type { ContestDetailsData } from "./contest-details.types";
 
 interface JoinContestModalProps {
@@ -25,13 +32,19 @@ interface JoinContestModalProps {
     onClose: () => void;
 }
 
-const formatAmount = (value: number | string | null) =>
-    value === null || !Number.isFinite(Number(value))
-        ? "Unavailable"
-        : new Intl.NumberFormat("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+const formatAmount = (value: string | null) => {
+    if (value === null) return "Unavailable";
+
+    if (value.startsWith("-")) {
+        const formatted = formatContestAmount(value.slice(1));
+
+        return formatted === "Unavailable"
+            ? formatted
+            : `-${formatted}`;
+    }
+
+    return formatContestAmount(value);
+};
 
 export default function JoinContestModal({
     contest,
@@ -47,13 +60,19 @@ export default function JoinContestModal({
     const [accepted, setAccepted] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
 
-    const availableBalance = Number(contest.wallet.available);
-    const entryFee = Number(contest.entryFee);
-    const remainingBalance = availableBalance - entryFee;
+    const availableBalance = contest.wallet.available;
+    const entryFee = contest.entryFee;
+
+    const remainingBalance = subtractPracticeAmounts(
+        availableBalance,
+        entryFee
+    );
 
     const sufficientBalance =
-        Number.isFinite(remainingBalance) &&
-        remainingBalance >= 0;
+        hasSufficientPracticeBalance(
+            availableBalance,
+            entryFee
+        );
 
     const validPrediction =
         /^\d{1,12}(?:\.\d{1,4})?$/.test(prediction) &&

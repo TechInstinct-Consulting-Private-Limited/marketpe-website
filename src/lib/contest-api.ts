@@ -8,6 +8,28 @@ export type PrizeDistributionTier = {
   endRank: number;
   percent: number;
 };
+export type WinnerPolicy =
+  | "LEGACY_CLOSEST_V1"
+  | "ACCURACY_HYBRID_V2";
+
+export type WinnerConfiguration = {
+  policy: WinnerPolicy | null;
+  minimumParticipants: number | null;
+  maxPredictionErrorBps: number | null;
+  maxPaidWinners: number | null;
+};
+
+export type ContestSettlement = {
+  source: string | null;
+  value: number | null;
+  outcome: string | null;
+  eligiblePlayerCount: number | null;
+  paidWinnerCount: number | null;
+  distributedPrize: string | null;
+  unallocatedPrize: string | null;
+  cancelledAt: string | null;
+  cancelledReason: string | null;
+};
 
 export type WebContest = {
   publicId: string;
@@ -33,7 +55,8 @@ export type WebContest = {
   participation: { players: number; capacity: number; fillPercent: number };
   schedule: { opensAt: string | null; liveAt: string | null; closesAt: string | null };
   prizeDistribution: PrizeDistributionTier[];
-  settlement: { source: string | null; value: number | null };
+  winnerConfiguration: WinnerConfiguration;
+  settlement: ContestSettlement;
 };
 
 export type ContestPage = {
@@ -94,6 +117,100 @@ function nullableNumber(value: unknown) {
 
 function invalidResponse(): never {
   throw new ContestApiError("Invalid contest service response.", "INVALID_RESPONSE", 502);
+}
+
+function nullableNonNegativeInteger(
+  value: unknown
+): number | null {
+  if (value == null) return null;
+
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0
+  ) {
+    return invalidResponse();
+  }
+
+  return value;
+}
+
+function nullableUsdtAmount(
+  value: unknown
+): string | null {
+  if (value == null) return null;
+
+  if (!isUsdtAmount(value)) {
+    return invalidResponse();
+  }
+
+  return value;
+}
+
+function parseWinnerConfiguration(
+  value: unknown,
+  capacity: number
+): WinnerConfiguration {
+  if (value == null) {
+    return {
+      policy: null,
+      minimumParticipants: null,
+      maxPredictionErrorBps: null,
+      maxPaidWinners: null,
+    };
+  }
+
+  if (!isRecord(value)) {
+    return invalidResponse();
+  }
+
+  const policy = value.policy ?? null;
+
+  if (
+    policy !== null &&
+    policy !== "LEGACY_CLOSEST_V1" &&
+    policy !== "ACCURACY_HYBRID_V2"
+  ) {
+    return invalidResponse();
+  }
+
+  const minimumParticipants =
+    nullableNonNegativeInteger(
+      value.minimumParticipants
+    );
+
+  const maxPredictionErrorBps =
+    nullableNonNegativeInteger(
+      value.maxPredictionErrorBps
+    );
+
+  const maxPaidWinners =
+    nullableNonNegativeInteger(
+      value.maxPaidWinners
+    );
+
+  if (policy === "ACCURACY_HYBRID_V2") {
+    if (
+      minimumParticipants === null ||
+      minimumParticipants < 2 ||
+      minimumParticipants > capacity ||
+      maxPredictionErrorBps === null ||
+      maxPredictionErrorBps < 1 ||
+      maxPredictionErrorBps > 10000 ||
+      maxPaidWinners === null ||
+      maxPaidWinners < 2 ||
+      maxPaidWinners > capacity
+    ) {
+      return invalidResponse();
+    }
+  }
+
+  return {
+    policy,
+    minimumParticipants,
+    maxPredictionErrorBps,
+    maxPaidWinners,
+  };
 }
 
 function parsePrizeDistribution(value: unknown): PrizeDistributionTier[] {
@@ -166,8 +283,52 @@ function parseContest(value: unknown): WebContest {
     prizePool: { amount: value.prizePool.amount, currency: value.prizePool.currency },
     participation: { players: value.participation.players, capacity: value.participation.capacity, fillPercent: value.participation.fillPercent },
     schedule: { opensAt: nullableString(value.schedule.opensAt), liveAt: nullableString(value.schedule.liveAt), closesAt: nullableString(value.schedule.closesAt) },
-    prizeDistribution: parsePrizeDistribution(value.prizeDistribution),
-    settlement: { source: nullableString(value.settlement.source), value: nullableNumber(value.settlement.value) },
+prizeDistribution: parsePrizeDistribution(
+  value.prizeDistribution
+),
+
+winnerConfiguration: parseWinnerConfiguration(
+  value.winnerConfiguration,
+  value.participation.capacity
+),
+
+settlement: {
+  source: nullableString(
+    value.settlement.source
+  ),
+
+  value: nullableNumber(
+    value.settlement.value
+  ),
+
+  outcome: nullableString(
+    value.settlement.outcome
+  ),
+
+  eligiblePlayerCount: nullableNonNegativeInteger(
+    value.settlement.eligiblePlayerCount
+  ),
+
+  paidWinnerCount: nullableNonNegativeInteger(
+    value.settlement.paidWinnerCount
+  ),
+
+  distributedPrize: nullableUsdtAmount(
+    value.settlement.distributedPrize
+  ),
+
+  unallocatedPrize: nullableUsdtAmount(
+    value.settlement.unallocatedPrize
+  ),
+
+  cancelledAt: nullableString(
+    value.settlement.cancelledAt
+  ),
+
+  cancelledReason: nullableString(
+    value.settlement.cancelledReason
+  ),
+},
   };
 }
 

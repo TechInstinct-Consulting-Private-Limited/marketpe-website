@@ -13,29 +13,94 @@ function formatDecimal(value: number | null): string | null {
 }
 
 function prizeTiers(contest: WebContest): ContestPrizeTier[] {
-  const atomicScale = BigInt("1000000");
-  const percentageScale = BigInt("10000");
-  const poolAtomic = BigInt(contest.prizePool.amount.replace(".", ""));
-  return contest.prizeDistribution.map((tier) => {
-    const amountAtomic = (poolAtomic * BigInt(Math.round(tier.percent * 100))) / percentageScale;
-    const whole = amountAtomic / atomicScale;
-    const fraction = (amountAtomic % atomicScale).toString().padStart(6, "0");
-    return { rank: tier.label, percentage: String(tier.percent), amount: `${whole}.${fraction}` };
-  });
+    const atomicScale = BigInt("1000000");
+    const percentageScale = BigInt("10000");
+
+    const poolAtomic = BigInt(
+        contest.prizePool.amount.replace(".", "")
+    );
+
+    const formatAtomic = (value: bigint): string => {
+        const whole = value / atomicScale;
+
+        const fraction = (value % atomicScale)
+            .toString()
+            .padStart(6, "0");
+
+        return `${whole}.${fraction}`;
+    };
+
+    return contest.prizeDistribution.map((tier) => {
+        const percentageBps = BigInt(
+            Math.round(tier.percent * 100)
+        );
+
+        const rankCount = BigInt(
+            tier.endRank - tier.startRank + 1
+        );
+
+        const tierAtomic =
+            (poolAtomic * percentageBps) /
+            percentageScale;
+
+        const perRankAtomic =
+            tierAtomic / rankCount;
+
+        return {
+            rank: tier.label,
+            startRank: tier.startRank,
+            endRank: tier.endRank,
+            percentage: String(tier.percent),
+            amount: formatAtomic(tierAtomic),
+            perRankAmount: formatAtomic(perRankAtomic),
+        };
+    });
 }
 
 function toDetails(contest: WebContest, participation: ContestParticipation): ContestDetailsData {
-  const max = prizeTiers(contest).find((tier) => tier.rank === "1")?.amount ?? "0.000000";
+const prizes = prizeTiers(contest);
+
+const firstRankBasePrize =
+    prizes.find(
+        (tier) =>
+            tier.startRank <= 1 &&
+            tier.endRank >= 1
+    )?.perRankAmount ?? null;
   return {
     publicId: contest.publicId, mode: "practice", status: contest.status as ContestDetailsData["status"],
     instrument: { name: contest.instrument.name, code: contest.instrument.code, exchange: contest.instrument.exchange ?? "Market" },
     contestType: contest.contestType, question: contest.question,
     market: { currentPrice: formatDecimal(contest.market.currentPrice), changePercent: contest.market.changePercent ?? 0, observedAt: contest.market.observedAt ?? new Date(0).toISOString(), history: [] },
-    prizePool: contest.prizePool.amount, entryFee: contest.entryFee.amount, maxWin: max, currency: "Demo USDT",
+    prizePool: contest.prizePool.amount, entryFee: contest.entryFee.amount, firstRankBasePrize, currency: "Demo USDT",
     players: participation.capacity.players, capacity: participation.capacity.capacity,
     schedule: { opensAt: contest.schedule.opensAt ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(), locksAt: participation.deadline ?? contest.schedule.liveAt ?? contest.schedule.closesAt ?? new Date(0).toISOString(),  targetAt: contest.schedule.closesAt ?? new Date(0).toISOString()},
-    wallet: participation.wallet, prizes: prizeTiers(contest),
-    settlement: participation.settlement ?? { value: null, source: null, declaredAt: null },
+    wallet: participation.wallet, prizes,
+    winnerConfiguration: contest.winnerConfiguration,
+    settlement: {
+        value: participation.settlement?.value ?? null,
+        source: participation.settlement?.source ?? null,
+        declaredAt: participation.settlement?.declaredAt ?? null,
+
+        outcome: participation.settlement?.outcome ?? null,
+
+        eligiblePlayerCount:
+            participation.settlement?.eligiblePlayerCount ?? null,
+
+        paidWinnerCount:
+            participation.settlement?.paidWinnerCount ?? null,
+
+        distributedPrize:
+            participation.settlement?.distributedPrize ?? null,
+
+        unallocatedPrize:
+            participation.settlement?.unallocatedPrize ?? null,
+
+        cancelledAt:
+            participation.settlement?.cancelledAt ?? null,
+
+        cancelledReason:
+            participation.settlement?.cancelledReason ?? null,
+    },
     participation: participation.participation ? {
       status: participation.participation.status,
       predictionValue: participation.participation.predictionValue,
@@ -43,6 +108,11 @@ function toDetails(contest: WebContest, participation: ContestParticipation): Co
       settledAt: participation.participation.settledAt,
       rank: participation.participation.rank,
       reward: participation.participation.reward,
+      predictionError:
+          participation.participation?.predictionError ?? null,
+
+      winnerEligible:
+          participation.participation?.winnerEligible ?? null,
     } : null,
   };
 }
@@ -133,6 +203,11 @@ export default function ContestDetailFoundation({
     try {
       const result = await practiceApi.joinContest(publicId, predictionValue);
       setParticipation(result.participation);
+
+      window.dispatchEvent(
+          new Event("practice-wallet-updated")
+      );
+
       return true;
     } catch (caught) {
       setError(caught instanceof PracticeApiError ? caught.message : "Unable to confirm your contest entry.");
