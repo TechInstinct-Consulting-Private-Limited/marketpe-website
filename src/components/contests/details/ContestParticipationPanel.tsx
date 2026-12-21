@@ -5,7 +5,13 @@ import Link from "next/link";
 import { routes } from "@/config/routes";
 import { formatContestAmount } from "@/lib/contest-presentation";
 
+import {
+    hasSufficientPracticeBalance,
+} from "@/lib/practice-money";
+
 import ContestMobileActionBar from "./ContestMobileActionBar";
+
+import ContestResultSummary from "./ContestResultSummary";
 
 import {
     ArrowRight,
@@ -144,8 +150,6 @@ export default function ContestParticipationPanel({
     const isDeclared =
         contest.status === "SETTLED" || contest.status === "CANCELLED";
 
-    const isWinner = entry?.status === "WON";
-
     const hasJoined = entry !== null;
 
     const [now, setNow] = useState<number | null>(null);
@@ -197,13 +201,11 @@ export default function ContestParticipationPanel({
         contest.capacity - contest.players,
     );
 
-    const availableBalance = Number(contest.wallet.available);
-    const entryFee = Number(contest.entryFee);
-
-    const sufficientBalance =
-        Number.isFinite(availableBalance) &&
-        Number.isFinite(entryFee) &&
-        availableBalance >= entryFee;
+const sufficientBalance =
+    hasSufficientPracticeBalance(
+        contest.wallet.available,
+        contest.entryFee
+    );
 
     const canJoin =
         contest.mode === "practice" &&
@@ -392,7 +394,7 @@ export default function ContestParticipationPanel({
 
             {/* Joined Contest State */}
 
-            {entry && (
+            {entry && !isDeclared && (
 
                 <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
 
@@ -445,53 +447,11 @@ export default function ContestParticipationPanel({
 
             )}
 
-            {entry && isDeclared && (
-                <div className={`space-y-3 rounded-xl border p-4 ${
-                    entry.status === "WON"
-                        ? "border-amber-200 bg-amber-50"
-                        : entry.status === "CANCELLED"
-                          ? "border-blue-200 bg-blue-50"
-                          : "border-rose-200 bg-rose-50"
-                }`}>
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-bold text-slate-800">
-                            {entry.status === "WON"
-                                ? "Contest Result · You Won"
-                                : entry.status === "CANCELLED"
-                                  ? "Contest Cancelled · Entry Refunded"
-                                  : "Contest Result · Not this time"}
-                        </p>
-                        {entry.rank !== null && (
-                            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-700">
-                                Rank #{entry.rank}
-                            </span>
-                        )}
-                    </div>
-                    {contest.settlement.value !== null && (
-                        <div className="flex items-baseline justify-between gap-3 text-sm">
-                            <span className="text-slate-600">Verified value</span>
-                            <span className="font-bold tabular-nums text-slate-900">
-                                {formatPrediction(contest.settlement.value)}
-                            </span>
-                        </div>
-                    )}
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="text-slate-600">
-                            {isWinner ? "Reward credited" : entry.status === "CANCELLED" ? "Entry refunded" : "Reward"}
-                        </span>
-                        <span className={`font-bold tabular-nums ${isWinner ? "text-emerald-700" : "text-slate-800"}`}>
-                            {formatAmount(entry.status === "CANCELLED" ? contest.entryFee : entry.reward)} {contest.currency}
-                        </span>
-                    </div>
-                    {contest.settlement.source && (
-                        <p className="text-[11px] text-slate-600">
-                            Verified source: {contest.settlement.source}
-                        </p>
-                    )}
-                </div>
+                           {entry && isDeclared && (
+                <ContestResultSummary contest={contest} />
             )}
 
-            {/* Entry Fee and Max Win */}
+           {/* Entry Fee and First Rank Base Prize */}
 
             <div className="grid grid-cols-2 gap-3">
 
@@ -516,11 +476,16 @@ export default function ContestParticipationPanel({
 
                     <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                         <Medal size={15} />
-                        Max Win
+                        1st Rank Base Prize
                     </div>
 
                     <p className="mt-2 break-all text-xl font-bold tabular-nums text-[#00865D]">
-                        {formatAmount(contest.maxWin)}
+                       {contest.firstRankBasePrize === null
+                        ? "Unavailable"
+                        : contest.firstRankBasePrize.replace(
+                            /(\.\d{2}\d*?)0+$/,
+                            "$1"
+                        )}
                     </p>
 
                     <p className="mt-1 text-[10px] text-emerald-700">

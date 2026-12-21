@@ -3,7 +3,11 @@ import { restoreAuthSession } from "@/lib/auth-session";
 // ========================================
 // Types
 // ========================================
-
+import type {
+    WinnerPolicy,
+    WinnerConfiguration,
+    ContestSettlement,
+} from "@/lib/contest-api";
 export type PracticeCurrency = "DEMO_USDT";
 
 export type DemoUsdtWallet = {
@@ -24,8 +28,18 @@ export type EligibilityReason =
     | "CONTEST_NOT_OPEN"
     | "ENTRY_DEADLINE_PASSED"
     | "CONTEST_FULL"
+    | "CONTEST_UNAVAILABLE"
     | "INSUFFICIENT_BALANCE";
+export type PracticeContestSettlement =
+    Omit<ContestSettlement, "value"> & {
+        value: string | null;
+    };
 
+export type PracticeParticipationSettlement =
+    PracticeContestSettlement & {
+        declaredAt: string | null;
+        winnerPolicy: WinnerPolicy | null;
+    };
 export type ContestParticipation = {
     publicId: string;
     mode: "practice";
@@ -46,13 +60,12 @@ export type ContestParticipation = {
         settledAt: string | null;
         rank: number | null;
         reward: string;
+
+        predictionError: string | null;
+        winnerEligible: boolean | null;
     } | null;
 
-    settlement: {
-        value: string | null;
-        source: string | null;
-        declaredAt: string | null;
-    } | null;
+    settlement: PracticeParticipationSettlement | null;
 
     eligibility: {
         canJoin: boolean;
@@ -89,10 +102,13 @@ export type PracticeMyContest = {
     entryFee: string;
     reward: string;
     rank: number | null;
+    predictionError: string | null;
+    winnerEligible: boolean | null;
+    winnerConfiguration: WinnerConfiguration;
     joinedAt: string;
     settledAt: string | null;
     schedule: { opensAt: string; liveAt: string | null; closesAt: string };
-    settlement: { value: string | null; source: string | null };
+    settlement: PracticeContestSettlement;
     currency: "DEMO_USDT";
 };
 
@@ -135,6 +151,7 @@ const ELIGIBILITY_REASONS =
         "CONTEST_NOT_OPEN",
         "ENTRY_DEADLINE_PASSED",
         "CONTEST_FULL",
+        "CONTEST_UNAVAILABLE",
         "INSUFFICIENT_BALANCE",
     ]);
 
@@ -202,6 +219,187 @@ function invalidResponse(): never {
         "INVALID_RESPONSE",
         502
     );
+}
+
+function nullableCount(value: unknown): number | null {
+    if (value == null) return null;
+
+    if (!isCount(value)) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function nullableText(value: unknown): string | null {
+    if (value == null) return null;
+
+    if (!isString(value)) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function nullableDate(value: unknown): string | null {
+    if (value == null) return null;
+
+    if (!isDateString(value)) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function nullableBoolean(value: unknown): boolean | null {
+    if (value == null) return null;
+
+    if (typeof value !== "boolean") {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function nullableUsdtAmount(value: unknown): string | null {
+    if (value == null) return null;
+
+    if (
+        typeof value !== "string" ||
+        !/^(0|[1-9]\d{0,12})\.\d{6}$/.test(value)
+    ) {
+        return invalidResponse();
+    }
+
+    const atomic = value.replace(".", "")
+        .replace(/^0+/, "") || "0";
+
+    const maxAtomic = "9223372036854775807";
+
+    if (
+        atomic.length > maxAtomic.length ||
+        (
+            atomic.length === maxAtomic.length &&
+            atomic > maxAtomic
+        )
+    ) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function nullablePredictionError(
+    value: unknown
+): string | null {
+    if (value == null) return null;
+
+    if (
+        typeof value !== "string" ||
+        !/^\d+(?:\.\d+)?$/.test(value)
+    ) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function parseWinnerPolicy(
+    value: unknown
+): WinnerPolicy | null {
+    if (value == null) return null;
+
+    if (
+        value !== "LEGACY_CLOSEST_V1" &&
+        value !== "ACCURACY_HYBRID_V2"
+    ) {
+        return invalidResponse();
+    }
+
+    return value;
+}
+
+function parseWinnerConfiguration(
+    value: unknown
+): WinnerConfiguration {
+    if (value == null) {
+        return {
+            policy: null,
+            minimumParticipants: null,
+            maxPredictionErrorBps: null,
+            maxPaidWinners: null,
+        };
+    }
+
+    if (!isRecord(value)) {
+        return invalidResponse();
+    }
+
+    const policy = parseWinnerPolicy(value.policy);
+
+    const minimumParticipants =
+        nullableCount(value.minimumParticipants);
+
+    const maxPredictionErrorBps =
+        nullableCount(value.maxPredictionErrorBps);
+
+    const maxPaidWinners =
+        nullableCount(value.maxPaidWinners);
+
+    if (policy === "ACCURACY_HYBRID_V2") {
+        if (
+            minimumParticipants === null ||
+            minimumParticipants < 2 ||
+            maxPredictionErrorBps === null ||
+            maxPredictionErrorBps < 1 ||
+            maxPredictionErrorBps > 10000 ||
+            maxPaidWinners === null ||
+            maxPaidWinners < 2
+        ) {
+            return invalidResponse();
+        }
+    }
+
+    return {
+        policy,
+        minimumParticipants,
+        maxPredictionErrorBps,
+        maxPaidWinners,
+    };
+}
+
+function parseSettlement(
+    value: unknown
+): PracticeContestSettlement {
+    if (!isRecord(value)) {
+        return invalidResponse();
+    }
+
+    return {
+        value: nullableText(value.value),
+
+        source: nullableText(value.source),
+
+        outcome: nullableText(value.outcome),
+
+        eligiblePlayerCount:
+            nullableCount(value.eligiblePlayerCount),
+
+        paidWinnerCount:
+            nullableCount(value.paidWinnerCount),
+
+        distributedPrize:
+            nullableUsdtAmount(value.distributedPrize),
+
+        unallocatedPrize:
+            nullableUsdtAmount(value.unallocatedPrize),
+
+        cancelledAt:
+            nullableDate(value.cancelledAt),
+
+        cancelledReason:
+            nullableText(value.cancelledReason),
+    };
 }
 
 function validatePublicId(publicId: string) {
@@ -347,6 +545,12 @@ function parseParticipation(
             settledAt: entry.settledAt,
             rank: entry.rank,
             reward: entry.reward,
+
+            predictionError:
+                nullablePredictionError(entry.predictionError),
+
+            winnerEligible:
+                nullableBoolean(entry.winnerEligible),
         };
     }
 
@@ -364,9 +568,13 @@ function parseParticipation(
         }
 
         settlement = {
-            value: result.value,
-            source: result.source,
-            declaredAt: result.declaredAt,
+            ...parseSettlement(result),
+
+            declaredAt:
+                nullableDate(result.declaredAt),
+
+            winnerPolicy:
+                parseWinnerPolicy(result.winnerPolicy),
         };
     }
 
@@ -431,7 +639,23 @@ function parseMyContest(value: unknown): PracticeMyContest {
         !(value.settlement.value === null || isString(value.settlement.value)) ||
         !(value.settlement.source === null || isString(value.settlement.source))) return invalidResponse();
 
-    return value as PracticeMyContest;
+            return {
+            ...(value as PracticeMyContest),
+
+            predictionError:
+                nullablePredictionError(value.predictionError),
+
+            winnerEligible:
+                nullableBoolean(value.winnerEligible),
+
+            winnerConfiguration:
+                parseWinnerConfiguration(
+                    value.winnerConfiguration
+                ),
+
+            settlement:
+                parseSettlement(value.settlement),
+        };
 }
 
 function parseWalletTransaction(value: unknown): PracticeWalletTransaction {

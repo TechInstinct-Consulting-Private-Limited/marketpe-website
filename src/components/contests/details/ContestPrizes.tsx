@@ -6,29 +6,38 @@ interface ContestPrizesProps {
     contest: ContestDetailsData;
 }
 
-const formatAmount = (value: string) =>
-    new Intl.NumberFormat("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+const formatAmount = (value: string): string => {
+    const [whole, fraction = ""] = value.split(".");
+
+    const formattedWhole =
+        new Intl.NumberFormat("en-IN").format(
+            BigInt(whole)
+        );
+
+    const formattedFraction = fraction
+        .padEnd(2, "0")
+        .replace(/(\d{2}\d*?)0+$/, "$1");
+
+    return `${formattedWhole}.${formattedFraction}`;
+};
 
 const podium = [
     {
-        rank: "2",
+        rank: 2,
         title: "2nd Place",
         style: "border-slate-200 bg-slate-50 text-slate-600",
         iconStyle: "bg-slate-200/70 text-slate-600",
         height: "min-h-[155px]",
     },
     {
-        rank: "1",
+        rank:1,
         title: "1st Place",
         style: "border-amber-200 bg-amber-50 text-amber-700",
         iconStyle: "bg-amber-100 text-amber-600",
         height: "min-h-[185px]",
     },
     {
-        rank: "3",
+        rank: 3,
         title: "3rd Place",
         style: "border-orange-100 bg-orange-50 text-orange-700",
         iconStyle: "bg-orange-100 text-orange-600",
@@ -58,7 +67,9 @@ export default function ContestPrizes({
 
                 {podium.map((position) => {
                     const prize = contest.prizes.find(
-                        (item) => item.rank === position.rank,
+                        (item) =>
+                            item.startRank <= position.rank &&
+                            item.endRank >= position.rank,
                     );
 
                     if (!prize) return null;
@@ -80,7 +91,7 @@ export default function ContestPrizes({
                             </div>
 
                             <p className="mt-3 max-w-full break-all text-base font-bold tabular-nums sm:text-2xl">
-                                {formatAmount(prize.amount)}
+                                {formatAmount(prize.perRankAmount)}
                             </p>
 
                             <p className="mt-1 text-[9px] font-medium sm:text-[10px]">
@@ -88,7 +99,9 @@ export default function ContestPrizes({
                             </p>
 
                             <span className="mt-2 rounded-md bg-white/70 px-2 py-1 text-[10px] font-semibold">
-                                {prize.percentage}%
+                                {prize.startRank === prize.endRank
+                                ? `${prize.percentage}%`
+                                : "Shared tier"}
                             </span>
 
                         </div>
@@ -101,73 +114,54 @@ export default function ContestPrizes({
 
             <div className="overflow-hidden rounded-xl border border-slate-200">
 
-                <table className="w-full table-fixed text-left">
+            <table className="w-full text-left">
+                <thead className="bg-slate-50">
+                    <tr className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
+                        <th className="px-3 py-3">
+                            Rank
+                        </th>
 
-                    <thead className="bg-slate-50">
+                        <th className="px-2 py-3 text-center">
+                            Allocation
+                        </th>
 
-                        <tr className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
+                        <th className="px-2 py-3 text-right">
+                            Tier Total
+                        </th>
 
-                            <th className="px-3 py-3">
-                                Rank
-                            </th>
+                        <th className="px-3 py-3 text-right">
+                            Per Rank
+                        </th>
+                    </tr>
+                </thead>
 
-                            <th className="px-2 py-3 text-center">
-                                Allocation
-                            </th>
+                <tbody className="divide-y divide-slate-100">
+                    {contest.prizes.map((prize) => (
+                        <tr
+                            key={`${prize.startRank}-${prize.endRank}`}
+                            className="text-xs sm:text-sm"
+                        >
+                            <td className="px-3 py-3 font-semibold text-slate-700">
+                                {prize.startRank === prize.endRank
+                                    ? `#${prize.startRank}`
+                                    : `#${prize.startRank}-${prize.endRank}`}
+                            </td>
 
-                            <th className="px-3 py-3 text-right">
-                                Prize
-                            </th>
+                            <td className="px-2 py-3 text-center text-slate-500">
+                                {prize.percentage}%
+                            </td>
 
+                            <td className="break-all px-2 py-3 text-right tabular-nums text-slate-600">
+                                {formatAmount(prize.amount)}
+                            </td>
+
+                            <td className="break-all px-3 py-3 text-right font-semibold tabular-nums text-[#00865D]">
+                                {formatAmount(prize.perRankAmount)}
+                            </td>
                         </tr>
-
-                    </thead>
-
-                    <tbody className="divide-y divide-slate-100">
-
-                        {contest.prizes.map((prize) => (
-                            <tr
-                                key={prize.rank}
-                                className="transition-colors hover:bg-slate-50"
-                            >
-
-                                <td className="px-3 py-3">
-
-                                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:text-sm">
-
-                                        <Medal
-                                            size={17}
-                                            className="shrink-0 text-amber-500"
-                                        />
-
-                                        {prize.rank}
-
-                                    </div>
-
-                                </td>
-
-                                <td className="px-2 py-3 text-center text-xs font-medium text-slate-500 sm:text-sm">
-                                    {prize.percentage}%
-                                </td>
-
-                                <td className="px-3 py-3 text-right">
-
-                                    <p className="break-all text-xs font-bold tabular-nums text-[#00865D] sm:text-sm">
-                                        {formatAmount(prize.amount)}
-                                    </p>
-
-                                    <p className="mt-0.5 text-[9px] text-slate-400">
-                                        {contest.currency}
-                                    </p>
-
-                                </td>
-
-                            </tr>
-                        ))}
-
-                    </tbody>
-
-                </table>
+                    ))}
+                </tbody>
+            </table>
 
             </div>
 
@@ -179,8 +173,9 @@ export default function ContestPrizes({
                 />
 
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                    Illustrative prize distribution. Final rewards
-                    depend on the configured contest rules.
+                   {contest.winnerConfiguration.policy === "ACCURACY_HYBRID_V2"
+    ? "The amounts shown are base prize allocations. Actual rewards depend on eligible participants, final ranks, ties and redistribution rules."
+    : "The amounts shown are configured base prize allocations. Actual rewards are determined by the applicable contest settlement rules."}
                 </p>
 
             </div>

@@ -16,17 +16,54 @@ export default function NavbarWallet() {
   const walletLabel = "Practice Wallet";
   const [balance, setBalance] = useState<string | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void practiceApi.getWallet(controller.signal)
-      .then((wallet) => {
-        if (!controller.signal.aborted) setBalance(wallet.wallet.available);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setBalance(null);
-      });
-    return () => controller.abort();
-  }, []);
+useEffect(() => {
+    let controller: AbortController | null = null;
+
+    const refresh = () => {
+        controller?.abort();
+
+        const request = new AbortController();
+        controller = request;
+
+        void practiceApi.getWallet(request.signal)
+            .then((wallet) => {
+                if (!request.signal.aborted) {
+                    setBalance(wallet.wallet.available);
+                }
+            })
+            .catch(() => {
+                if (!request.signal.aborted) {
+                    setBalance(null);
+                }
+            });
+    };
+
+    const refreshWhenVisible = () => {
+        if (document.visibilityState === "visible") {
+            refresh();
+        }
+    };
+
+    refresh();
+
+    const interval = window.setInterval(
+        refreshWhenVisible,
+        15000
+    );
+
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("practice-wallet-updated", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+        controller?.abort();
+        window.clearInterval(interval);
+
+        window.removeEventListener("focus", refreshWhenVisible);
+        window.removeEventListener("practice-wallet-updated", refresh);
+        document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+}, []);
 
   const theme = {
     container:

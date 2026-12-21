@@ -30,7 +30,7 @@ export const contestDetailsPreview: ContestDetailsData = {
 
     prizePool: "1000.00",
     entryFee: "50.00",
-    maxWin: "400.00",
+   firstRankBasePrize: "400.000000",
     currency: "Demo USDT",
 
     players: 1,
@@ -47,18 +47,83 @@ export const contestDetailsPreview: ContestDetailsData = {
     reserved: "50.00",
     },
 
-    prizes: [
-        { rank: "1", percentage: "40", amount: "400.00" },
-        { rank: "2", percentage: "20", amount: "200.00" },
-        { rank: "3", percentage: "15", amount: "150.00" },
-        { rank: "4-5", percentage: "10", amount: "100.00" },
-        { rank: "6-10", percentage: "8", amount: "80.00" },
-    ],
+prizes: [
+    {
+        rank: "1st Place",
+        startRank: 1,
+        endRank: 1,
+        percentage: "40",
+        amount: "400.000000",
+        perRankAmount: "400.000000",
+    },
+    {
+        rank: "2nd Place",
+        startRank: 2,
+        endRank: 2,
+        percentage: "20",
+        amount: "200.000000",
+        perRankAmount: "200.000000",
+    },
+    {
+        rank: "3rd Place",
+        startRank: 3,
+        endRank: 3,
+        percentage: "15",
+        amount: "150.000000",
+        perRankAmount: "150.000000",
+    },
+    {
+        rank: "Ranks 4-5",
+        startRank: 4,
+        endRank: 5,
+        percentage: "10",
+        amount: "100.000000",
+        perRankAmount: "50.000000",
+    },
+    {
+        rank: "Ranks 6-10",
+        startRank: 6,
+        endRank: 10,
+        percentage: "8",
+        amount: "80.000000",
+        perRankAmount: "16.000000",
+    },
+    {
+        rank: "Ranks 11-50",
+        startRank: 11,
+        endRank: 50,
+        percentage: "5",
+        amount: "50.000000",
+        perRankAmount: "1.250000",
+    },
+    {
+        rank: "Ranks 51-100",
+        startRank: 51,
+        endRank: 100,
+        percentage: "2",
+        amount: "20.000000",
+        perRankAmount: "0.400000",
+    },
+],
+
+winnerConfiguration: {
+    policy: "ACCURACY_HYBRID_V2",
+    minimumParticipants: 2,
+    maxPredictionErrorBps: 10,
+    maxPaidWinners: 100,
+},
 
     settlement: {
         value: null,
         source: null,
         declaredAt: null,
+        outcome: null,
+eligiblePlayerCount: null,
+paidWinnerCount: null,
+distributedPrize: null,
+unallocatedPrize: null,
+cancelledAt: null,
+cancelledReason: null,
     },
 
     participation: {
@@ -68,5 +133,7 @@ export const contestDetailsPreview: ContestDetailsData = {
     settledAt: null,
     rank: null,
     reward: "0.000000",
+    predictionError: null,
+    winnerEligible: null,
 },
 };
