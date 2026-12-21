@@ -1,7 +1,6 @@
-import { Info, Medal, Trophy } from "lucide-react";
 
 import type { ContestDetailsData } from "./contest-details.types";
-
+import { Info, Trophy } from "lucide-react";
 interface ContestPrizesProps {
     contest: ContestDetailsData;
 }

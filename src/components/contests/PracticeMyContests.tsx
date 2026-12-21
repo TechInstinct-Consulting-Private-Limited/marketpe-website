@@ -125,8 +125,10 @@ const load = useCallback(async (silent = false) => {
     }
   }, [filter]);
 
-  useEffect(() => {
-    void load();
+useEffect(() => {
+    const initialLoad = window.setTimeout(() => {
+        void load();
+    }, 0);
 
     const refresh = () => {
         if (document.visibilityState === "visible") {
@@ -139,6 +141,7 @@ const load = useCallback(async (silent = false) => {
     window.addEventListener("focus", refresh);
 
     return () => {
+        window.clearTimeout(initialLoad);
         window.clearInterval(interval);
         window.removeEventListener("focus", refresh);
     };
