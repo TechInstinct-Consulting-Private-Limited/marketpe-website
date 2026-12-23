@@ -4,6 +4,7 @@ import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
 
 import { contestLifecycleConfig, contestTypeConfig } from "@/config/contest-ui";
 import { instrumentConfig } from "@/config/dashboard";
+import { useWebsiteMarketQuote, priceDirectionClass, marketTime } from "@/hooks/useLiveMarketFeed";
 import {
   contestTimeLabel,
   formatContestAmount,
@@ -27,6 +28,27 @@ const formatPrice = (value: number | null) =>
 
 const currencyLabel = (currency: "DEMO_USDT") =>
   currency === "DEMO_USDT" ? "Demo USDT" : "Currency unavailable";
+
+function ContestMarketCell({ contest }: { contest: UnifiedContest }) {
+  const live = useWebsiteMarketQuote(contest.market.symbol, contest.market.observedAt);
+  const value = live.quote?.value ?? (contest.market.provider === "fallback" ? null : contest.market.currentPrice);
+  const change = live.quote ? live.quote.changePercent : contest.market.provider === "fallback" ? null : contest.market.changePercent;
+  const TrendIcon = (change ?? 0) >= 0 ? TrendingUp : TrendingDown;
+  return (
+    <td className="px-3 py-4">
+      <p className={`whitespace-nowrap font-bold tabular-nums transition-colors motion-reduce:transition-none ${priceDirectionClass(live.direction)}`}>{formatPrice(value)}</p>
+      {change !== null && (
+        <span className={`mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${change >= 0 ? "text-[#00865D]" : "text-red-600"}`}>
+          <TrendIcon size={13} />{change >= 0 ? "+" : ""}{change.toFixed(2)}%
+        </span>
+      )}
+      <p className={`mt-1 text-[10px] ${live.recent ? "text-slate-500" : "text-amber-700"}`}>
+        {value === null ? "Market data unavailable" : live.label}
+        {live.quote ? ` · ${marketTime(live.quote.observedAt)}` : ""}
+      </p>
+    </td>
+  );
+}
 
 export default function ContestListView({ contests, now, onAction }: Props) {
   return (
@@ -64,8 +86,6 @@ export default function ContestListView({ contests, now, onAction }: Props) {
             const InstrumentIcon = instrument.icon;
             const TypeIcon = type.icon;
             const StatusIcon = lifecycle.icon;
-            const TrendIcon = (contest.market.changePercent ?? 0) >= 0 ? TrendingUp : TrendingDown;
-            const changeColor = (contest.market.changePercent ?? 0) >= 0 ? "text-[#00865D]" : "text-red-600";
 
             return (
               <tr key={contest.id} className="align-top text-sm hover:bg-slate-50/70">
@@ -86,16 +106,7 @@ export default function ContestListView({ contests, now, onAction }: Props) {
                     {type.label}
                   </span>
                 </td>
-                <td className="px-3 py-4">
-                  <p className="whitespace-nowrap font-bold tabular-nums text-[#081C2C]">{formatPrice(contest.market.currentPrice)}</p>
-                  {contest.market.changePercent !== null && (
-                    <span className={`mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${changeColor}`}>
-                      <TrendIcon size={13} />
-                      {contest.market.changePercent >= 0 ? "+" : ""}
-                      {contest.market.changePercent.toFixed(2)}%
-                    </span>
-                  )}
-                </td>
+                <ContestMarketCell contest={contest} />
                 <td className="whitespace-nowrap px-3 py-4">
                   <span className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold" style={{ color: lifecycle.color, backgroundColor: lifecycle.background }}>
                     <StatusIcon size={13} />

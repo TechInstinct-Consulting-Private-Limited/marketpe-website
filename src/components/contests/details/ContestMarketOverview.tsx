@@ -1,3 +1,5 @@
+"use client";
+
 import {
     Activity,
     Clock3,
@@ -6,6 +8,7 @@ import {
 } from "lucide-react";
 
 import type { ContestDetailsData } from "./contest-details.types";
+import { useWebsiteMarketQuote, priceDirectionClass, marketTime } from "@/hooks/useLiveMarketFeed";
 
 interface ContestMarketOverviewProps {
     contest: ContestDetailsData;
@@ -22,9 +25,11 @@ const formatPrice = (value: number | string | null) =>
 function MarketChart({
     history,
     positive,
+    times,
 }: {
     history: number[];
     positive: boolean;
+    times?: number[];
 }) {
     const values = history.filter(Number.isFinite);
 
@@ -50,8 +55,11 @@ function MarketChart({
 
     const color = positive ? "#34D399" : "#FB7185";
 
+    const firstTime = times?.[0] ?? 0;
+    const lastTime = times?.[times.length - 1] ?? 0;
+    const timed = times?.length === values.length && lastTime > firstTime;
     const points = values.map((price, index) => ({
-        x: (index / (values.length - 1)) * chartWidth,
+        x: (timed && times ? (times[index] - firstTime) / (lastTime - firstTime) : index / (values.length - 1)) * chartWidth,
 
         y:
             paddingTop +
@@ -90,7 +98,7 @@ function MarketChart({
                 viewBox={`0 0 ${width} ${height}`}
                 className="block h-auto max-h-[260px] w-full"
                 role="img"
-                aria-label="Illustrative market price history"
+                aria-label="Observed market price history"
             >
                 {gridLines.map((line, index) => (
                     <g key={index}>
@@ -139,23 +147,12 @@ function MarketChart({
                     strokeWidth={2}
                 />
 
-                {["09:15", "11:00", "12:30", "14:00", "15:30"].map(
+                {timed && [firstTime, (firstTime + lastTime) / 2, lastTime].map(
                     (time, index) => (
-                        <text
-                            key={time}
-                            x={(index / 4) * chartWidth}
-                            y={160}
-                            fill="#94AFC0"
-                            fontSize={11}
-                            textAnchor={
-                                index === 0
-                                    ? "start"
-                                    : index === 4
-                                      ? "end"
-                                      : "middle"
-                            }
-                        >
-                            {time}
+                        <text key={index} x={(index / 2) * chartWidth} y={160}
+                            fill="#94AFC0" fontSize={11}
+                            textAnchor={index === 0 ? "start" : index === 2 ? "end" : "middle"}>
+                            {marketTime(time)}
                         </text>
                     ),
                 )}
@@ -170,20 +167,25 @@ export default function ContestMarketOverview({
 }: ContestMarketOverviewProps) {
     const { market, instrument } = contest;
 
-    const positive = market.changePercent >= 0;
+    const live = useWebsiteMarketQuote(instrument.code, market.observedAt);
+    const marketPrice = live.quote?.value ?? market.currentPrice;
+    const changePercent = live.quote ? live.quote.changePercent : market.changePercent;
+    const positive = (changePercent ?? 0) >= 0;
+    const liveHistory = live.quote && live.quote.history.length >= 2 ? live.quote.history : null;
 
     const TrendIcon = positive
         ? TrendingUp
         : TrendingDown;
 
-    const updatedAt = new Intl.DateTimeFormat("en-IN", {
+    const observedAt = live.quote?.observedAt ?? Date.parse(market.observedAt);
+    const updatedAt = Number.isFinite(observedAt) ? new Intl.DateTimeFormat("en-IN", {
         timeZone: "Asia/Kolkata",
         day: "numeric",
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
         hour12: true,
-    }).format(new Date(market.observedAt));
+    }).format(observedAt) : "Unavailable";
 
     return (
         <section className="min-w-0 overflow-hidden rounded-2xl bg-[#0C293D] p-4 text-white shadow-sm sm:p-6">
@@ -226,11 +228,11 @@ export default function ContestMarketOverview({
 
                 <div className="mt-2 flex flex-wrap items-center gap-3">
 
-                    <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
-                        {formatPrice(market.currentPrice)}
+                    <span className={`text-3xl font-bold tracking-tight tabular-nums transition-colors motion-reduce:transition-none sm:text-4xl ${priceDirectionClass(live.direction, true)}`}>
+                        {formatPrice(marketPrice)}
                     </span>
 
-                    <span
+                    {changePercent !== null && <span
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                             positive
                                 ? "bg-emerald-400/10 text-emerald-400"
@@ -240,8 +242,8 @@ export default function ContestMarketOverview({
                         <TrendIcon size={15} />
 
                         {positive ? "+" : ""}
-                        {market.changePercent.toFixed(2)}%
-                    </span>
+                        {changePercent.toFixed(2)}%
+                    </span>}
 
                 </div>
 
@@ -250,7 +252,8 @@ export default function ContestMarketOverview({
             {/* Market chart */}
 
             <MarketChart
-                history={market.history}
+                history={liveHistory ? liveHistory.map((point) => point.value) : market.history}
+                times={liveHistory?.map((point) => point.at)}
                 positive={positive}
             />
 
@@ -267,7 +270,7 @@ export default function ContestMarketOverview({
                 </div>
 
                 <span className="text-[11px] text-slate-400">
-                    Market snapshot
+                    {live.label}
                 </span>
 
             </div>
