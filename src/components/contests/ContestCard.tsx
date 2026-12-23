@@ -21,6 +21,7 @@ import {
 } from "@/config/contest-ui";
 
 import { instrumentConfig } from "@/config/dashboard";
+import { useWebsiteMarketQuote, priceDirectionClass, marketTime } from "@/hooks/useLiveMarketFeed";
 
 import {
   PARTICIPATION_MODES,
@@ -76,7 +77,9 @@ export default function ContestCard({
   const StatusIcon = status.icon;
   const ActionIcon = status.actionIcon;
 
-  const change = contest.market.changePercent;
+  const live = useWebsiteMarketQuote(contest.market.symbol, contest.market.observedAt);
+  const marketPrice = live.quote?.value ?? (contest.market.provider === "fallback" ? null : contest.market.currentPrice);
+  const change = live.quote ? live.quote.changePercent : contest.market.provider === "fallback" ? null : contest.market.changePercent;
 
   const isPositive = (change ?? 0) >= 0;
 
@@ -118,7 +121,9 @@ export default function ContestCard({
       ? "Contest Full"
       : status.action;
 
-  const chartData = contest.market.chartData;
+  const chartData = live.quote && live.quote.history.length >= 2
+    ? live.quote.history.map((point) => point.value)
+    : contest.market.chartData;
 
   const validChart =
     chartData.length >= 2 &&
@@ -243,12 +248,8 @@ export default function ContestCard({
               Current Market Price
             </p>
 
-            <p className="mt-1 break-words text-xl font-bold tabular-nums tracking-tight text-[#081C2C]">
-              {contest.market.currentPrice === null
-                ? "Unavailable"
-                : formatMarketAmount(
-                    contest.market.currentPrice
-                  )}
+            <p className={`mt-1 break-words text-xl font-bold tabular-nums tracking-tight transition-colors motion-reduce:transition-none ${priceDirectionClass(live.direction)}`}>
+              {marketPrice === null ? "Unavailable" : formatMarketAmount(marketPrice)}
             </p>
 
             {change !== null && (
@@ -263,11 +264,10 @@ export default function ContestCard({
               </div>
             )}
 
-            {contest.market.stale && (
-              <p className="mt-1 text-[10px] font-medium text-amber-700">
-                Last verified market snapshot
-              </p>
-            )}
+            <p className={`mt-1 text-[10px] font-medium ${live.recent ? "text-slate-500" : "text-amber-700"}`}>
+              {marketPrice === null ? "Market data unavailable" : live.label}
+              {live.quote ? ` · ${marketTime(live.quote.observedAt)} IST` : ""}
+            </p>
 
           </div>
 
