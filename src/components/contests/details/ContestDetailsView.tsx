@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useWebsiteMarketQuote } from "@/hooks/useLiveMarketFeed";
+import { resolveContestMarketSnapshot } from "./contest-market-snapshot";
 
 import ContestHeader from "./ContestHeader";
 import ContestMarketOverview from "./ContestMarketOverview";
@@ -26,6 +28,8 @@ export default function ContestDetailsView({
 }: ContestDetailsViewProps) {
     const [joinModalOpen, setJoinModalOpen] =
         useState(false);
+    const live = useWebsiteMarketQuote(contest.instrument.code, contest.market.observedAt);
+    const marketSnapshot = resolveContestMarketSnapshot(contest, live);
 
     return (
        <main className="mx-auto w-full min-w-0 max-w-[1440px] space-y-4 pb-[calc(100px+env(safe-area-inset-bottom,0px))] sm:space-y-6 lg:pb-0">
@@ -48,6 +52,7 @@ export default function ContestDetailsView({
 
                         <ContestMarketOverview
                             contest={contest}
+                            marketSnapshot={marketSnapshot}
                         />
 
                     </div>
@@ -94,6 +99,7 @@ export default function ContestDetailsView({
 
             <JoinContestModal
                 contest={contest}
+                marketSnapshot={marketSnapshot}
                 open={joinModalOpen}
                 onSubmit={onJoin}
                 submitting={joining}

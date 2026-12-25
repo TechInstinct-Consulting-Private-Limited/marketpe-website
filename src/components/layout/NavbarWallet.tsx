@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { routes } from "@/config/routes";
-import { formatContestAmount } from "@/lib/contest-presentation";
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
 import { practiceApi } from "@/lib/practice-api";
 
 export default function NavbarWallet() {
@@ -74,7 +74,7 @@ useEffect(() => {
   return (
     <Link
       href={routes.wallet}
-      aria-label={`Open ${walletLabel}${balance === null ? ", balance unavailable" : `, ${formatContestAmount(balance)} Demo USDT available`}`}
+      aria-label={`Open ${walletLabel}${balance === null ? ", balance unavailable" : `, ${formatWalletDisplayAmount(balance)} Demo USDT available`}`}
       className={`group flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border px-2 transition-colors sm:h-11 sm:gap-3 sm:px-3 ${theme.container}`}
     >
       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white sm:h-7 sm:w-7">
@@ -94,7 +94,7 @@ useEffect(() => {
         <span
           className={`whitespace-nowrap text-xs font-bold leading-tight ${theme.text}`}
         >
-          {balance === null ? "Balance unavailable" : `${formatContestAmount(balance)} Demo USDT`}
+          {balance === null ? "Balance unavailable" : `${formatWalletDisplayAmount(balance)} Demo USDT`}
         </span>
       </div>
 

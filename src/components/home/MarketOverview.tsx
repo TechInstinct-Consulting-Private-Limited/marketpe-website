@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 
 import MarketCard from "@/components/home/MarketCard";
 import { markets } from "@/config/markets";
+import { homeMarketCode, mergeHomeQuotes, readHomeMarketResponse, restQuoteFor, type HomeQuotes } from "@/lib/home-market-presentation";
 
 const filters = [
   "All Markets",
@@ -18,6 +19,49 @@ type MarketFilter = (typeof filters)[number];
 export default function MarketOverview() {
   const [activeFilter, setActiveFilter] =
     useState<MarketFilter>("All Markets");
+
+  const [quotes, setQuotes] = useState<HomeQuotes>({});
+  const [clock, setClock] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let pending: AbortController | null = null;
+
+    const refresh = async () => {
+      setClock(Date.now());
+      if (document.visibilityState !== "visible" || pending) return;
+      const request = new AbortController();
+      pending = request;
+      try {
+        const response = await fetch("/api/home-market", { cache: "no-store", signal: request.signal });
+        if (!response.ok) throw new Error("Market data unavailable.");
+        const payload: unknown = await response.json();
+        const receivedAt = Date.now();
+        const incoming = readHomeMarketResponse(payload, receivedAt);
+        if (active && !request.signal.aborted) {
+          setQuotes(previous => mergeHomeQuotes(previous, incoming));
+          setClock(receivedAt);
+        }
+      } catch {
+        // Keep the last verified observation, with its real date and delayed label.
+        // Never replace a failed request with an illustrative quote.
+      } finally {
+        if (pending === request) pending = null;
+      }
+    };
+    const refreshVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    void refresh();
+    const interval = window.setInterval(refreshVisible, 30_000);
+    window.addEventListener("focus", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => {
+      active = false;
+      pending?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshVisible);
+      document.removeEventListener("visibilitychange", refreshVisible);
+    };
+  }, []);
 
   const filteredMarkets = markets.filter(
     (market) => {
@@ -113,16 +157,16 @@ export default function MarketOverview() {
           <MarketCard
             key={market.id}
             market={market}
+            restQuote={restQuoteFor(quotes, homeMarketCode(market))}
+            clock={clock}
           />
         ))}
 
       </div>
+      {filteredMarkets.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No markets available in this category.</div>}
 
-      {/* Demo Data Information */}
-
-      <p className="mt-3 text-xs text-slate-400">
-        Market prices and charts are illustrative
-        and are not live market data.
+      <p className="mt-3 text-xs text-slate-500">
+        Prices use verified market observations. Displayed snapshots may be delayed; charts appear only when price history is available.
       </p>
 
     </section>

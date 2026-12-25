@@ -195,7 +195,10 @@ function websiteSocketUrl() {
   return marketSocketUrl("/api");
 }
 
+export function useWebsiteMarketFeed() {
+  return useMarketFeed(websiteSocketUrl());
+}
+
 export function useWebsiteMarketQuote(code: string, observedAt?: string | null) {
-  const feed = useMarketFeed(websiteSocketUrl());
-  return selectMarketQuote(feed, code, observedAt);
+  return selectMarketQuote(useWebsiteMarketFeed(), code, observedAt);
 }

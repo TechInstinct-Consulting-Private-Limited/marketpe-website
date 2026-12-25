@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { formatContestAmount } from "@/lib/contest-presentation";
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
 
 import {
     hasSufficientPracticeBalance,
@@ -22,9 +23,12 @@ import {
 } from "@/lib/practice-money";
 
 import type { ContestDetailsData } from "./contest-details.types";
+import type { ContestMarketSnapshot } from "./contest-market-snapshot";
+import { resolveContestJoinState } from "./contest-join-state";
 
 interface JoinContestModalProps {
     contest: ContestDetailsData;
+    marketSnapshot: ContestMarketSnapshot;
     open: boolean;
     onSubmit?: (prediction: string) => Promise<boolean>;
     submitting?: boolean;
@@ -48,6 +52,7 @@ const formatAmount = (value: string | null) => {
 
 export default function JoinContestModal({
     contest,
+    marketSnapshot,
     open,
     onSubmit,
     submitting = false,
@@ -55,6 +60,7 @@ export default function JoinContestModal({
     onClose,
 }: JoinContestModalProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const submitInFlight = useRef(false);
 
     const [prediction, setPrediction] = useState("");
     const [accepted, setAccepted] = useState(false);
@@ -78,7 +84,8 @@ export default function JoinContestModal({
         /^\d{1,12}(?:\.\d{1,4})?$/.test(prediction) &&
         Number(prediction) > 0;
 
-    const positive = contest.market.changePercent >= 0;
+    const { priceLabel, changePercent, updatedAt, label: marketLabel, predictionInput } = marketSnapshot;
+    const positive = (changePercent ?? 0) >= 0;
 
     const TrendIcon = positive
         ? TrendingUp
@@ -88,13 +95,8 @@ export default function JoinContestModal({
 
     const [now, setNow] = useState<number | null>(null);
 
-    const entriesOpen =
-        now !== null &&
-        Number.isFinite(deadline) &&
-        now < deadline &&
-        contest.status === "OPEN" &&
-        contest.mode === "practice" &&
-        contest.players < contest.capacity;
+    const { hasJoined, entriesOpen } = resolveContestJoinState(contest, now);
+    const existingPrediction = contest.participation?.predictionValue ?? null;
 
     const canConfirm =
         validPrediction &&
@@ -145,9 +147,9 @@ export default function JoinContestModal({
     useEffect(() => {
         if (!open) return;
 
-        const interval = window.setInterval(() => {
-            setNow(Date.now());
-        }, 250);
+        const update = () => setNow(Date.now());
+        update();
+        const interval = window.setInterval(update, 250);
 
         return () => window.clearInterval(interval);
     }, [open]);
@@ -164,13 +166,19 @@ export default function JoinContestModal({
     ) {
         event.preventDefault();
 
-        if (!canConfirm || Date.now() >= deadline) {
+        if (!open || submitting || submitInFlight.current || !canConfirm ||
+            !resolveContestJoinState(contest, Date.now()).entriesOpen) {
             return;
         }
 
         if (onSubmit) {
-            const joined = await onSubmit(prediction);
-            if (joined) handleClose();
+            submitInFlight.current = true;
+            try {
+                const joined = await onSubmit(prediction);
+                if (joined) handleClose();
+            } finally {
+                submitInFlight.current = false;
+            }
             return;
         }
 
@@ -210,11 +218,11 @@ export default function JoinContestModal({
                                 id="join-contest-title"
                                 className="text-lg font-bold"
                             >
-                                Join Contest
+                                {hasJoined ? "Already Joined" : "Join Contest"}
                             </h2>
 
                             <p className="mt-0.5 text-xs text-slate-500">
-                                Submit your market prediction
+                                {hasJoined ? "Your existing contest entry" : "Submit your market prediction"}
                             </p>
                         </div>
 
@@ -231,7 +239,32 @@ export default function JoinContestModal({
 
                 </header>
 
-                {confirmed ? (
+                {hasJoined ? (
+                    <div className="space-y-4 px-5 py-7 text-center" role="status" aria-live="polite">
+                        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-[#00865D]">
+                            <CheckCircle2 size={36} />
+                        </div>
+                        <h3 className="text-xl font-bold">You have already joined this contest</h3>
+                        <p className="text-sm leading-relaxed text-slate-500">
+                            An entry already exists for this contest. You cannot submit another prediction.
+                        </p>
+                        {existingPrediction !== null && (
+                            <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                                <p className="text-xs font-semibold text-emerald-700">Your Submitted Prediction</p>
+                                <p className="mt-1 break-all text-2xl font-bold tabular-nums text-[#00865D]">
+                                    {formatAmount(existingPrediction)}
+                                </p>
+                            </div>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleClose}
+                            className="min-h-12 w-full rounded-xl bg-[#00865D] px-4 py-3 text-sm font-semibold text-white hover:bg-[#006F4D]"
+                        >
+                            Back to Contest
+                        </button>
+                    </div>
+                ) : confirmed ? (
 
                     /* Preview Confirmation State */
 
@@ -324,14 +357,12 @@ export default function JoinContestModal({
                                     </p>
 
                                     <p className="mt-1 text-2xl font-bold tabular-nums">
-                                        {formatAmount(
-                                            contest.market.currentPrice,
-                                        )}
+                                        {priceLabel}
                                     </p>
 
                                 </div>
 
-                                <span
+                                {changePercent !== null && <span
                                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
                                         positive
                                             ? "bg-emerald-100 text-emerald-700"
@@ -341,10 +372,13 @@ export default function JoinContestModal({
                                     <TrendIcon size={15} />
 
                                     {positive ? "+" : ""}
-                                    {contest.market.changePercent.toFixed(2)}%
-                                </span>
+                                    {changePercent.toFixed(2)}%
+                                </span>}
 
                             </div>
+                            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                                {marketLabel}{updatedAt !== "Unavailable" ? ` · ${updatedAt}` : ""}
+                            </p>
 
                         </div>
 
@@ -368,6 +402,7 @@ export default function JoinContestModal({
                                 inputMode="decimal"
                                 autoComplete="off"
                                 maxLength={17}
+                                disabled={submitting}
                                 value={prediction}
                                 aria-invalid={
                                     prediction !== "" &&
@@ -377,6 +412,7 @@ export default function JoinContestModal({
                                     setPrediction(
                                         event.target.value,
                                     );
+                                    setAccepted(false);
                                 }}
                                 placeholder="Enter predicted market value"
                                 className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold tabular-nums outline-none transition-colors placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-[#00865D] focus:ring-2 focus:ring-emerald-100"
@@ -400,12 +436,14 @@ export default function JoinContestModal({
 
                                 <button
                                     type="button"
+                                    disabled={predictionInput === null || submitting || !entriesOpen}
                                     onClick={() => {
-                                        setPrediction(
-                                            contest.market.currentPrice ?? "",
-                                        );
+                                        if (predictionInput !== null) {
+                                            setPrediction(predictionInput);
+                                            setAccepted(false);
+                                        }
                                     }}
-                                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#00865D] hover:bg-emerald-100"
+                                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#00865D] hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     Use Current Price
                                 </button>
@@ -429,7 +467,7 @@ export default function JoinContestModal({
                                 </span>
 
                                 <span className="text-right font-semibold">
-                                    {formatAmount(availableBalance)}
+                                    {formatWalletDisplayAmount(availableBalance)}
                                     {" "}
                                     {contest.currency}
                                 </span>
@@ -463,7 +501,7 @@ export default function JoinContestModal({
                                             : "text-rose-600"
                                     }`}
                                 >
-                                    {formatAmount(remainingBalance)}
+                                    {formatWalletDisplayAmount(remainingBalance, true)}
                                     {" "}
                                     {contest.currency}
                                 </span>
@@ -533,6 +571,7 @@ export default function JoinContestModal({
                             <input
                                 type="checkbox"
                                 checked={accepted}
+                                disabled={submitting}
                                 onChange={(event) =>
                                     setAccepted(event.target.checked)
                                 }
