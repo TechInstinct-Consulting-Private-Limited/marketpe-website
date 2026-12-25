@@ -8,10 +8,12 @@ import {
 } from "lucide-react";
 
 import type { ContestDetailsData } from "./contest-details.types";
-import { useWebsiteMarketQuote, priceDirectionClass, marketTime } from "@/hooks/useLiveMarketFeed";
+import { priceDirectionClass, marketTime } from "@/hooks/useLiveMarketFeed";
+import type { ContestMarketSnapshot } from "./contest-market-snapshot";
 
 interface ContestMarketOverviewProps {
     contest: ContestDetailsData;
+    marketSnapshot: ContestMarketSnapshot;
 }
 
 const formatPrice = (value: number | string | null) =>
@@ -164,28 +166,12 @@ function MarketChart({
 
 export default function ContestMarketOverview({
     contest,
+    marketSnapshot,
 }: ContestMarketOverviewProps) {
-    const { market, instrument } = contest;
-
-    const live = useWebsiteMarketQuote(instrument.code, market.observedAt);
-    const marketPrice = live.quote?.value ?? market.currentPrice;
-    const changePercent = live.quote ? live.quote.changePercent : market.changePercent;
+    const { instrument } = contest;
+    const { changePercent, updatedAt, priceLabel, direction, history, times, label } = marketSnapshot;
     const positive = (changePercent ?? 0) >= 0;
-    const liveHistory = live.quote && live.quote.history.length >= 2 ? live.quote.history : null;
-
-    const TrendIcon = positive
-        ? TrendingUp
-        : TrendingDown;
-
-    const observedAt = live.quote?.observedAt ?? Date.parse(market.observedAt);
-    const updatedAt = Number.isFinite(observedAt) ? new Intl.DateTimeFormat("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-    }).format(observedAt) : "Unavailable";
+    const TrendIcon = positive ? TrendingUp : TrendingDown;
 
     return (
         <section className="min-w-0 overflow-hidden rounded-2xl bg-[#0C293D] p-4 text-white shadow-sm sm:p-6">
@@ -228,8 +214,8 @@ export default function ContestMarketOverview({
 
                 <div className="mt-2 flex flex-wrap items-center gap-3">
 
-                    <span className={`text-3xl font-bold tracking-tight tabular-nums transition-colors motion-reduce:transition-none sm:text-4xl ${priceDirectionClass(live.direction, true)}`}>
-                        {formatPrice(marketPrice)}
+                    <span className={`text-3xl font-bold tracking-tight tabular-nums transition-colors motion-reduce:transition-none sm:text-4xl ${priceDirectionClass(direction, true)}`}>
+                        {priceLabel}
                     </span>
 
                     {changePercent !== null && <span
@@ -252,8 +238,8 @@ export default function ContestMarketOverview({
             {/* Market chart */}
 
             <MarketChart
-                history={liveHistory ? liveHistory.map((point) => point.value) : market.history}
-                times={liveHistory?.map((point) => point.at)}
+                history={history}
+                times={times}
                 positive={positive}
             />
 
@@ -265,12 +251,12 @@ export default function ContestMarketOverview({
                     <Clock3 size={13} />
 
                     <span>
-                        Updated: {updatedAt} IST
+                        Updated: {updatedAt}
                     </span>
                 </div>
 
                 <span className="text-[11px] text-slate-400">
-                    {live.label}
+                    {label}
                 </span>
 
             </div>
