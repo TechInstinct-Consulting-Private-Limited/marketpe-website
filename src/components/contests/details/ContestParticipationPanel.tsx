@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { routes } from "@/config/routes";
 import { formatContestAmount } from "@/lib/contest-presentation";
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
 
 import {
     hasSufficientPracticeBalance,
@@ -554,7 +555,7 @@ const sufficientBalance =
                             <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
 
                                 <span className="break-all text-xl font-bold text-blue-700">
-                                    {formatAmount(contest.wallet.available)}
+                                    {formatWalletDisplayAmount(contest.wallet.available)}
                                 </span>
 
                                 <span className="text-[10px] font-medium text-blue-600">

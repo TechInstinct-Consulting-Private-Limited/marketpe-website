@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { formatContestAmount } from "@/lib/contest-presentation";
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
 
 import {
     hasSufficientPracticeBalance,
@@ -466,7 +467,7 @@ export default function JoinContestModal({
                                 </span>
 
                                 <span className="text-right font-semibold">
-                                    {formatAmount(availableBalance)}
+                                    {formatWalletDisplayAmount(availableBalance)}
                                     {" "}
                                     {contest.currency}
                                 </span>
@@ -500,7 +501,7 @@ export default function JoinContestModal({
                                             : "text-rose-600"
                                     }`}
                                 >
-                                    {formatAmount(remainingBalance)}
+                                    {formatWalletDisplayAmount(remainingBalance, true)}
                                     {" "}
                                     {contest.currency}
                                 </span>
