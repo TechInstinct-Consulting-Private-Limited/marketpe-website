@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS Node.js tests */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { resolveContestMarketSnapshot } = require("../src/components/contests/details/contest-market-snapshot.ts");

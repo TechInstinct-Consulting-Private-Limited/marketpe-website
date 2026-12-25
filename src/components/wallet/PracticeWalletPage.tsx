@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ArrowDownLeft, ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, Gift,
+    ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, Gift,
     History, LoaderCircle, RefreshCw, RotateCcw, ShieldCheck, Trophy, WalletCards,
 } from "lucide-react";
 import { practiceApi } from "@/lib/practice-api";
