@@ -3,22 +3,17 @@
 
 import { ArrowUpRight, Clock3, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import type { Market } from "@/config/markets";
 import { useWebsiteMarketFeed, selectMarketQuote } from "@/hooks/useLiveMarketFeed";
-import { homeMarketCode, presentHomeMarket, type HomePoint, type HomeQuote } from "@/lib/home-market-presentation";
+import { homeMarketCode, presentHomeMarket, type HomePoint, type HomeQuote, type HomeMarketInstrument } from "@/lib/home-market-presentation";
 
 interface MarketCardProps {
-  market: Market;
+  market: HomeMarketInstrument;
   restQuote?: HomeQuote | null;
   clock?: number;
 }
 
 function ObservedChart({ points }: {points: HomePoint[]}) {
-  if (points.length < 2) return (
-    <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 text-center text-xs text-slate-500">
-      Market history unavailable
-    </div>
-  );
+  if (points.length < 2) return null;
   const first = points[0], last = points[points.length - 1];
   const min = Math.min(...points.map(p => p.value));
   const max = Math.max(...points.map(p => p.value));
@@ -61,37 +56,41 @@ export default function MarketCard({ market, restQuote = null, clock = 0 }: Mark
           {market.shortName}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-bold text-[#081C2C] sm:text-base">{market.name}</h3>
+          <h3 className="break-words text-sm font-bold text-[#081C2C] sm:text-base">{market.name}</h3>
           <p className="mt-1 text-xs text-slate-500">{market.symbol}</p>
         </div>
         {code && <ArrowUpRight size={18} className="shrink-0 text-slate-400" aria-hidden="true"/>}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Market Price</p>
         <p className="mt-1 break-words text-[25px] font-bold tracking-tight text-[#081C2C] tabular-nums sm:text-[28px]">
           {snapshot.priceLabel}
         </p>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${changeTone}`}>
-          <TrendIcon size={14} aria-hidden="true"/>
-          {change === null ? "Change unavailable" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
-        </span>
-        <span className={`text-xs font-medium ${snapshot.live ? "text-emerald-700" : "text-slate-500"}`}>
+        {change !== null && (
+          <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${changeTone}`}>
+            <TrendIcon size={14} aria-hidden="true"/>
+            {`${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
+          </span>
+        )}
+        {snapshot.updatedAt && <span className={`text-xs font-medium ${snapshot.live ? "text-emerald-700" : "text-slate-500"}`}>
           {snapshot.label}
-        </span>
+        </span>}
+
       </div>
 
-      <div className="mt-5 flex-1">
+      {snapshot.history.length >= 2 && <div className="mt-4">
         <ObservedChart points={snapshot.history}/>
-      </div>
+      </div>}
+      <div className="flex-1"/>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-slate-500">
+        {snapshot.updatedAt && <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-slate-500">
           <Clock3 size={12} className="shrink-0" aria-hidden="true"/>
-          {snapshot.updatedAt ? `Updated ${snapshot.updatedAt}` : "No verified quote"}
-        </span>
+          Updated {snapshot.updatedAt}
+        </span>}
         {code && <a href="#contests" className="inline-flex items-center gap-1 text-xs font-bold text-[#00865D] hover:text-[#062B36]">
           View Contests <ArrowUpRight size={14} aria-hidden="true"/>
         </a>}

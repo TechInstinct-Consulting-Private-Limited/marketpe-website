@@ -5,21 +5,9 @@ import { useEffect, useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 
 import MarketCard from "@/components/home/MarketCard";
-import { markets } from "@/config/markets";
-import { homeMarketCode, mergeHomeQuotes, readHomeMarketResponse, restQuoteFor, type HomeQuotes } from "@/lib/home-market-presentation";
-
-const filters = [
-  "All Markets",
-  "Indices",
-  "Crypto",
-] as const;
-
-type MarketFilter = (typeof filters)[number];
+import { HOME_MARKET_INSTRUMENTS, homeMarketCode, mergeHomeQuotes, readHomeMarketResponse, restQuoteFor, type HomeQuotes } from "@/lib/home-market-presentation";
 
 export default function MarketOverview() {
-  const [activeFilter, setActiveFilter] =
-    useState<MarketFilter>("All Markets");
-
   const [quotes, setQuotes] = useState<HomeQuotes>({});
   const [clock, setClock] = useState(0);
 
@@ -63,20 +51,6 @@ export default function MarketOverview() {
     };
   }, []);
 
-  const filteredMarkets = markets.filter(
-    (market) => {
-      if (activeFilter === "Indices") {
-        return market.category === "Index";
-      }
-
-      if (activeFilter === "Crypto") {
-        return market.category === "Crypto";
-      }
-
-      return true;
-    }
-  );
-
   return (
     <section
       id="markets"
@@ -108,43 +82,16 @@ export default function MarketOverview() {
             </h2>
 
             <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-              Explore major market indices and assets
+              Explore major Indian market indices
             </p>
 
           </div>
 
         </div>
 
-        {/* Market Filters */}
-
-        <div
-          aria-label="Filter markets"
-          className="flex w-fit max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-white p-1"
-        >
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={activeFilter === filter}
-              onClick={() => setActiveFilter(filter)}
-              className={`
-                whitespace-nowrap
-                rounded-md
-                px-3
-                py-2
-                text-xs
-                font-semibold
-                transition-colors
-                ${
-                  activeFilter === filter
-                    ? "bg-[#00BF83] text-[#062B36]"
-                    : "text-slate-500 hover:bg-slate-100"
-                }
-              `}
-            >
-              {filter}
-            </button>
-          ))}
+        <div className="flex w-fit items-center gap-2">
+          <span className="rounded-md bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Indices</span>
+          <span className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">Crypto · Coming soon</span>
         </div>
 
       </div>
@@ -153,7 +100,7 @@ export default function MarketOverview() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
-        {filteredMarkets.map((market) => (
+        {HOME_MARKET_INSTRUMENTS.map((market) => (
           <MarketCard
             key={market.id}
             market={market}
@@ -163,10 +110,9 @@ export default function MarketOverview() {
         ))}
 
       </div>
-      {filteredMarkets.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No markets available in this category.</div>}
 
       <p className="mt-3 text-xs text-slate-500">
-        Prices use verified market observations. Displayed snapshots may be delayed; charts appear only when price history is available.
+        Quotes may be delayed. Charts show available observed prices.
       </p>
 
     </section>

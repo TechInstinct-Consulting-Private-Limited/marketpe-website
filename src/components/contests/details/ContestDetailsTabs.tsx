@@ -37,11 +37,19 @@ const tabs = [
 
 export default function ContestDetailsTabs({
     contest,
+    selectedTab,
+    onTabChange,
 }: {
     contest: ContestDetailsData;
+    selectedTab?: ContestTab | null;
+    onTabChange?: (tab: ContestTab) => void;
 }) {
-    const [activeTab, setActiveTab] =
-        useState<ContestTab>("prizes");
+    const [localTab, setLocalTab] = useState<ContestTab | null>(null);
+    const activeTab = selectedTab ?? localTab ?? (["SETTLED", "CANCELLED"].includes(contest.status) ? "board" : "prizes");
+    const setActiveTab = (tab: ContestTab) => {
+        setLocalTab(tab);
+        onTabChange?.(tab);
+    };
 
     return (
         <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

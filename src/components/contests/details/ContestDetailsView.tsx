@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useWebsiteMarketQuote } from "@/hooks/useLiveMarketFeed";
 import { resolveContestMarketSnapshot } from "./contest-market-snapshot";
 
@@ -11,7 +11,7 @@ import ContestSchedule from "./ContestSchedule";
 import ContestDetailsTabs from "./ContestDetailsTabs";
 import JoinContestModal from "./JoinContestModal";
 
-import type { ContestDetailsData } from "./contest-details.types";
+import type { ContestDetailsData, ContestTab } from "./contest-details.types";
 
 interface ContestDetailsViewProps {
     contest: ContestDetailsData;
@@ -28,6 +28,12 @@ export default function ContestDetailsView({
 }: ContestDetailsViewProps) {
     const [joinModalOpen, setJoinModalOpen] =
         useState(false);
+    const [selectedTab, setSelectedTab] = useState<ContestTab | null>(null);
+    const boardRef = useRef<HTMLDivElement>(null);
+    const viewBoard = () => {
+        setSelectedTab("board");
+        boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     const live = useWebsiteMarketQuote(contest.instrument.code, contest.market.observedAt);
     const marketSnapshot = resolveContestMarketSnapshot(contest, live);
 
@@ -69,10 +75,12 @@ export default function ContestDetailsView({
 
                     {/* Contest Tabs */}
 
-                    <div className="order-4 min-w-0">
+                    <div className="order-4 min-w-0 scroll-mt-28" ref={boardRef}>
 
                         <ContestDetailsTabs
                             contest={contest}
+                            selectedTab={selectedTab}
+                            onTabChange={setSelectedTab}
                         />
 
                     </div>
@@ -86,6 +94,7 @@ export default function ContestDetailsView({
                     <ContestParticipationPanel
                         contest={contest}
                         showMobileActionBar={!joinModalOpen}
+                        onViewResults={viewBoard}
                         onJoin={() =>
                             setJoinModalOpen(true)
                         }

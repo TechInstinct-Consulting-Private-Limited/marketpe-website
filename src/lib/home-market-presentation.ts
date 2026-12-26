@@ -6,6 +6,20 @@ const MARKET_SYMBOLS = {
     NIFTYMIDCAP100: "NIFTY_MIDCAP_100.NS",
 } as const;
 type MarketCode = keyof typeof MARKET_SYMBOLS;
+
+export type HomeMarketInstrument = {
+    id: string; name: string; symbol: string; shortName: string;
+    category: "Index"; currency: "INR"; background: string; color: string;
+};
+
+// Only instruments currently supported by the same backend feed as contests.
+// Metadata is static; prices, change and charts always come from observations.
+export const HOME_MARKET_INSTRUMENTS: HomeMarketInstrument[] = [
+    { id: "nifty-50", name: "NIFTY 50", symbol: "NSE", shortName: "N", category: "Index", currency: "INR", background: "#DFF7EE", color: "#00865D" },
+    { id: "bank-nifty", name: "BANK NIFTY", symbol: "NSE", shortName: "B", category: "Index", currency: "INR", background: "#E3F0FF", color: "#2563EB" },
+    { id: "sensex", name: "SENSEX", symbol: "BSE", shortName: "S", category: "Index", currency: "INR", background: "#F0E8FF", color: "#7C3AED" },
+    { id: "nifty-midcap-100", name: "NIFTY MIDCAP 100", symbol: "NSE", shortName: "M", category: "Index", currency: "INR", background: "#FFF2DF", color: "#B45309" },
+];
 const SYMBOLS = new Set<string>(Object.values(MARKET_SYMBOLS));
 const PROVIDERS = new Set(["dhan-live", "dhan", "yahoo-chart"]);
 const PRIORITY: Record<string, number> = { "dhan-live": 3, dhan: 2, "yahoo-chart": 1 };
@@ -138,7 +152,7 @@ export function presentHomeMarket(
         priceLabel: priceFormat.format(selected.value),
         changePercent: percent(selected.changePercent),
         updatedAt: dateFormat.format(selected.observedAt) + " IST",
-        label: closed ? "Market closed" : delayed ? "Delayed market quote" : isLive ? "Live market update" : "Last market snapshot",
+        label: closed ? "Market closed" : isLive ? "Live market update" : "Last available quote",
         history: homeHistory(selected, now),
         live: isLive,
     };
