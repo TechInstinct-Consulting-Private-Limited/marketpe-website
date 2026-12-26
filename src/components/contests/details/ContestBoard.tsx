@@ -1,5 +1,7 @@
 import { Trophy, Users, LockKeyhole } from "lucide-react";
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
 import type { ContestDetailsData } from "./contest-details.types";
+import PracticeContestBoard from "./PracticeContestBoard";
 
 function formatAmount(value: string | null) {
     if (value === null) return "Unavailable";
@@ -42,6 +44,7 @@ export default function ContestBoard({
     const settlement = contest.settlement;
     const isSettled = contest.status === "SETTLED";
     const isCancelled = contest.status === "CANCELLED";
+    const showParticipants = contest.mode === "practice" && ["LIVE", "SETTLED"].includes(contest.status);
 
     const outcome =
         settlement.outcome === "WINNERS_FOUND"
@@ -50,10 +53,10 @@ export default function ContestBoard({
               ? "No Eligible Winners"
               : "Results Declared";
 
-    const money = (value: string | null) =>
-        value === null
-            ? "Unavailable"
-            : `${formatAmount(value)} ${contest.currency}`;
+    const money = (value: string | null) => {
+        const amount = formatWalletDisplayAmount(value);
+        return amount === "Unavailable" ? amount : `${amount} ${contest.currency}`;
+    };
 
     return (
         <div className="min-w-0 space-y-5">
@@ -135,10 +138,6 @@ export default function ContestBoard({
                         value={settlement.source ?? "Unavailable"}
                     />
 
-                    <p className="text-xs text-slate-500">
-                        Individual participant rankings are currently
-                        unavailable.
-                    </p>
                 </>
             ) : isCancelled ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-5">
@@ -161,26 +160,27 @@ export default function ContestBoard({
                     />
 
                     <h4 className="mt-3 text-sm font-bold text-slate-800">
-                        Results Not Declared
+                        {contest.status === "LIVE" ? "Contest Live" : "Results Not Declared"}
                     </h4>
 
                     <p className="mt-2 text-xs text-slate-500">
-                        Settlement information will be available
-                        after contest completion.
+                        {contest.status === "LIVE" ? "Participant rankings are provisional until settlement." : "Settlement information will be available after contest completion."}
                     </p>
                 </div>
             )}
 
-            <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
+            {showParticipants ? (
+                <PracticeContestBoard key={contest.publicId + ":" + contest.status} publicId={contest.publicId} status={contest.status} />
+            ) : <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
                 <LockKeyhole
                     size={16}
                     className="shrink-0 text-slate-500"
                 />
 
                 <p className="text-xs text-slate-500">
-                    Other participants&apos; predictions are private.
+                    {isCancelled ? "Rankings are not published for cancelled contests." : contest.status === "CLOSED" ? "Final rankings will be published after settlement." : "Participant predictions remain private before entry lock."}
                 </p>
-            </div>
+            </div>}
         </div>
     );
 }

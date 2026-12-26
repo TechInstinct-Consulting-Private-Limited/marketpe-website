@@ -7,6 +7,8 @@ import {
     XCircle,
 } from "lucide-react";
 
+import { formatWalletDisplayAmount } from "@/components/wallet/practice-wallet-presentation";
+
 import type {
     ContestDetailsData,
 } from "./contest-details.types";
@@ -197,13 +199,11 @@ export default function ContestResultSummary({
                 {rewardAvailable && (
                     <div className="mt-4 border-t border-current/10 pt-4">
                         <p className="text-xs font-medium">
-                            {isWon
-                                ? "Reward Credited"
-                                : "Final Reward"}
+                            Final Reward
                         </p>
 
                         <p className="mt-1 break-all text-3xl font-bold tabular-nums">
-                            {formatDecimal(entry.reward)}
+                            {formatWalletDisplayAmount(entry.reward)}
                         </p>
 
                         <p className="mt-1 text-xs">
@@ -219,7 +219,7 @@ export default function ContestResultSummary({
                         </p>
 
                         <p className="mt-1 break-all text-2xl font-bold tabular-nums">
-                            {formatDecimal(contest.entryFee)}
+                            {formatWalletDisplayAmount(contest.entryFee)}
                         </p>
 
                         <p className="mt-1 text-xs">

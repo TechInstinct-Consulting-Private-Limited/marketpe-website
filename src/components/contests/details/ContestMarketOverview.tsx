@@ -35,13 +35,7 @@ function MarketChart({
 }) {
     const values = history.filter(Number.isFinite);
 
-    if (values.length < 2) {
-        return (
-            <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-white/15 text-sm text-slate-400">
-                Market history unavailable
-            </div>
-        );
-    }
+    if (values.length < 2) return null;
 
     const width = 600;
     const height = 170;
@@ -209,7 +203,7 @@ export default function ContestMarketOverview({
             <div className="mt-5 border-t border-white/10 pt-5">
 
                 <p className="text-[10px] font-semibold tracking-wider text-slate-400 sm:text-xs">
-                    CURRENT MARKET PRICE
+                    MARKET PRICE
                 </p>
 
                 <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -245,21 +239,21 @@ export default function ContestMarketOverview({
 
             {/* Market footer */}
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+            {priceLabel !== "Unavailable" && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
 
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                {updatedAt !== "Unavailable" && <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                     <Clock3 size={13} />
 
                     <span>
                         Updated: {updatedAt}
                     </span>
-                </div>
+                </div>}
 
                 <span className="text-[11px] text-slate-400">
                     {label}
                 </span>
 
-            </div>
+            </div>}
 
         </section>
     );

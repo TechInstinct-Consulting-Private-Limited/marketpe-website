@@ -10,6 +10,7 @@ const SYMBOLS: Record<string, string> = {
 };
 const SUPPORTED = new Set(Object.values(SYMBOLS));
 const PROVIDERS = new Set(["yahoo-chart", "dhan-live", "dhan"]);
+const PRIORITY: Record<string, number> = { "dhan-live": 3, dhan: 2, "yahoo-chart": 1 };
 const TYPES = new Set(["market_snapshot", "market_tick", "market_display_snapshot", "market_display_tick"]);
 const MAX_AGE_MS = 60_000;
 const FLASH_MS = 1_500;
@@ -59,18 +60,21 @@ function createStore(url: string) {
       const previous = quotes[raw.rawSymbol];
       if (previous && at < previous.observedAt) continue;
       if (previous && at === previous.observedAt &&
-          (message.type?.endsWith("snapshot") || (previous.provider === "dhan-live" && raw.provider !== "dhan-live"))) continue;
+          (PRIORITY[previous.provider] > PRIORITY[raw.provider] ||
+            (message.type?.endsWith("snapshot") && previous.provider === raw.provider))) continue;
       const percent = typeof raw.percentChange === "number" && Number.isFinite(raw.percentChange) ? raw.percentChange : null;
-      if (previous && at === previous.observedAt && previous.value === raw.rawValue && previous.changePercent === percent) continue;
+      const marketState = typeof raw.marketState === "string" ? raw.marketState.toUpperCase() : "UNKNOWN";
+      if (previous && at === previous.observedAt && previous.provider === raw.provider &&
+          previous.value === raw.rawValue && previous.changePercent === percent && previous.marketState === marketState) continue;
 
       const direction = previous && previous.value !== raw.rawValue
         ? (raw.rawValue > previous.value ? "up" : "down") : null;
-      let history = previous && at - previous.observedAt <= 5 * 60_000 ? previous.history.slice() : [];
+      let history = previous && previous.provider === raw.provider && at - previous.observedAt <= 5 * 60_000 ? previous.history.slice() : [];
       if (history.length && history[history.length - 1].at === at) history.pop();
       history = [...history, { at, value: raw.rawValue }].slice(-120);
       quotes[raw.rawSymbol] = {
         value: raw.rawValue, changePercent: percent, provider: raw.provider,
-        marketState: typeof raw.marketState === "string" ? raw.marketState : "UNKNOWN",
+        marketState,
         observedAt: at, direction, changedAt: direction ? now : 0, history,
       };
       changed = true;
@@ -158,12 +162,11 @@ export function selectMarketQuote(feed: Snapshot, code: string, baselineAt?: str
   const delayed = !!quote && feed.now - quote.observedAt > MAX_AGE_MS;
   const recent = !!quote && feed.connected && !delayed;
   const direction = recent && quote && feed.now - quote.changedAt < FLASH_MS ? quote.direction : null;
-  const label = quote
-    ? !feed.connected ? "Last market snapshot"
-      : delayed ? "Delayed market quote"
-      : quote.marketState === "CLOSED" ? "Market closed"
-      : quote.provider === "dhan-live" ? "Live market update" : "Market update"
-    : "Last market snapshot";
+  const state = quote?.marketState.toUpperCase();
+  const label = !quote ? "Market data unavailable"
+    : state === "CLOSED" ? "Market closed"
+      : recent && state === "REGULAR" && quote.provider === "dhan-live" ? "Live market update"
+      : "Last available quote";
   return { quote, delayed, recent, direction, label };
 }
 

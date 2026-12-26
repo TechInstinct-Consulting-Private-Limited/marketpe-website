@@ -60,7 +60,7 @@ export function resolveContestMarketSnapshot(
         observedAt,
         updatedAt: observedAt === null ? "Unavailable" : dateFormat.format(observedAt) + " IST",
         label: price === null ? "Market data unavailable" : quote
-            ? live.label : observedAt !== null && now - observedAt > 60000 ? "Delayed market quote" : "Last market snapshot",
+            ? live.label : observedAt !== null ? "Last available quote" : "Quote time unavailable",
         direction: quote ? live.direction : null,
         history: points ? points.map((point) => point.value) : contest.market.history.filter((value) => positivePrice(value) !== null),
         times: points ? points.map((point) => point.at) : undefined,

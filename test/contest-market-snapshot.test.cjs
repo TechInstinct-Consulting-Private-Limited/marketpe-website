@@ -13,9 +13,9 @@ const contest = (overrides = {}) => ({
 const live = (overrides = {}) => ({
     quote: { value: 62977.10, changePercent: -0.02, observedAt: quoteAt, provider: "dhan",
         history: [], ...overrides },
-    label: "Delayed market quote", direction: null, delayed: true, recent: false,
+    label: "Last available quote", direction: null, delayed: true, recent: false,
 });
-const noLive = { quote: null, label: "Last market snapshot", direction: null };
+const noLive = { quote: null, label: "Last available quote", direction: null };
 
 test("one selected market snapshot provides both displayed quote and exact autofill", () => {
     const result = resolveContestMarketSnapshot(contest(), live(), now);
@@ -24,7 +24,7 @@ test("one selected market snapshot provides both displayed quote and exact autof
     assert.equal(result.changePercent, -0.02);
     assert.equal(result.observedAt, quoteAt);
     assert.match(result.updatedAt, /24 Dec 2026.*IST/);
-    assert.equal(result.label, "Delayed market quote");
+    assert.equal(result.label, "Last available quote");
 });
 test("valid REST quote is the fallback and can be copied with its actual timestamp", () => {
     const result = resolveContestMarketSnapshot(contest(), noLive, now);
@@ -32,7 +32,7 @@ test("valid REST quote is the fallback and can be copied with its actual timesta
     assert.equal(result.predictionInput, "63083.00");
     assert.equal(result.changePercent, -1.29);
     assert.equal(result.observedAt, Date.parse(baselineAt));
-    assert.equal(result.label, "Delayed market quote");
+    assert.equal(result.label, "Last available quote");
 });
 test("missing change on selected quote never borrows the REST change", () => {
     const result = resolveContestMarketSnapshot(contest(), live({ changePercent: null }), now);

@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  homeMarketCode, marketIndicesUrl, readHomeMarketResponse, serializeHomeQuotes, mergeHomeQuotes,
+  HOME_MARKET_INSTRUMENTS, homeMarketCode, marketIndicesUrl, readHomeMarketResponse, serializeHomeQuotes, mergeHomeQuotes,
   restQuoteFor, homeHistory, presentHomeMarket,
 } = require("../src/lib/home-market-presentation.ts");
 
@@ -39,7 +39,7 @@ test("timestamped REST quote produces exact matching price and change with real 
   assert.equal(snap.priceLabel,"25,280.40");
   assert.equal(snap.changePercent,-0.96);
   assert.match(snap.updatedAt,/25 Dec 2026.*03:29\s*pm IST/i);
-  assert.equal(snap.label,"Last market snapshot");
+  assert.equal(snap.label,"Last available quote");
   assert.equal(snap.history.length,1);
   assert.equal(snap.live,false);
 });
@@ -81,8 +81,8 @@ test("newest selected source wins; equal timestamp uses provider priority, no bo
 test("market closed explicitly, stale, disconnected, and non-live providers are never labelled live", () => {
   const q=quote();
   assert.equal(presentHomeMarket("NIFTY50",{quote:{...q,marketState:"CLOSED"},recent:true},null,NOW).label,"Market closed");
-  assert.equal(presentHomeMarket("NIFTY50",{quote:{...q,observedAt:NOW-61000},recent:true},null,NOW).label,"Delayed market quote");
-  assert.equal(presentHomeMarket("NIFTY50",{quote:q,recent:false},null,NOW).label,"Last market snapshot");
+  assert.equal(presentHomeMarket("NIFTY50",{quote:{...q,observedAt:NOW-61000},recent:true},null,NOW).label,"Last available quote");
+  assert.equal(presentHomeMarket("NIFTY50",{quote:q,recent:false},null,NOW).label,"Last available quote");
   assert.equal(presentHomeMarket("NIFTY50",{quote:{...q,provider:"yahoo-chart"},recent:true},null,NOW).live,false);
   assert.equal(presentHomeMarket("NIFTY50",{quote:{...q,marketState:"UNKNOWN"},recent:true},null,NOW).live,false);
 });
@@ -118,4 +118,10 @@ test("invalid live quote cannot replace verified REST snapshot", () => {
     assert.equal(snap.priceLabel,"25,279.00");
     assert.equal(snap.live,false);
   }
+});
+
+test("home lists only the four supported indices, with no illustrative crypto card", () => {
+  assert.deepEqual(HOME_MARKET_INSTRUMENTS.map(homeMarketCode), ["NIFTY50", "BANKNIFTY", "SENSEX", "NIFTYMIDCAP100"]);
+  assert.equal(new Set(HOME_MARKET_INSTRUMENTS.map(m => m.id)).size, 4);
+  assert.ok(HOME_MARKET_INSTRUMENTS.every(m => !("price" in m) && !("history" in m)));
 });

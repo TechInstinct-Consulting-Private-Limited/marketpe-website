@@ -236,16 +236,16 @@ const sufficientBalance =
 
         if (contest.status === "CANCELLED") {
             return {
-                label: "Contest Cancelled",
+                label: "View Board",
                 icon: XCircle,
-                style: "bg-rose-50 text-rose-600",
-                disabled: true,
+                style: "border border-slate-200 bg-slate-50 text-slate-700",
+                disabled: !onViewResults,
             };
         }
 
         if (contest.status === "SETTLED") {
             return {
-                label: "View Results",
+                label: entry && ["WON", "LOST"].includes(entry.status) ? "View Results" : "View Board",
                 icon: Trophy,
                 style: "bg-violet-600 text-white hover:bg-violet-700",
                 disabled: !onViewResults,
@@ -254,19 +254,19 @@ const sufficientBalance =
 
             if (contest.status === "LIVE") {
             return {
-                label: "Contest In Progress",
+                label: "View Board",
                 icon: Clock3,
-                style: "bg-blue-50 text-blue-700",
-                disabled: true,
+                style: "bg-[#00865D] text-white hover:bg-[#006F4D]",
+                disabled: !onViewResults,
             };
             }
 
             if (contest.status === "CLOSED") {
             return {
-                label: "Awaiting Results",
+                label: "View Board",
                 icon: Clock3,
-                style: "bg-slate-100 text-slate-600",
-                disabled: true,
+                style: "border border-slate-200 bg-slate-50 text-slate-700",
+                disabled: !onViewResults,
             };
             }
 
@@ -339,7 +339,7 @@ const sufficientBalance =
 
     const handleAction = action.disabled
     ? undefined
-    : contest.status === "SETTLED"
+    : ["SETTLED", "LIVE", "CLOSED", "CANCELLED"].includes(contest.status)
       ? onViewResults
       : canJoin
         ? onJoin
