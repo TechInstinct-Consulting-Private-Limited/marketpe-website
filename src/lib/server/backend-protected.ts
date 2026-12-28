@@ -21,6 +21,7 @@ type ProtectedEndpoint =
     | `kyc/digilocker/session/${string}/status`
     | "contests"
     | "contests/mine"
+    | "contests/leaderboard/global"
     | `contests/${string}`
     | "wallet/practice"
     | "wallet/practice/transactions";
@@ -67,6 +68,7 @@ function isAllowedEndpoint(
     if (
         endpoint === "contests" ||
         endpoint === "contests/mine" ||
+        endpoint === "contests/leaderboard/global" ||
         endpoint === "wallet/practice" ||
         endpoint === "wallet/practice/transactions"
     ) {
